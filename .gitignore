@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+vendor/
+
+# Env and secrets
+.env*
+!.env.example
+
+# Build output
+.next/
+dist/
+build/
+out/
+coverage/
+
+# Claude Code local settings (hooks)
+.claude/settings.local.json
+
+# OS / editor
+.DS_Store
+*.log
+.vscode/*
+!.vscode/extensions.json
