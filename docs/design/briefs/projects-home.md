@@ -2,7 +2,7 @@
 
 - **Status:** confirmed by owner (2026-10-01)
 - **Mode:** Operate
-- **Visual direction:** The Inspection Report, calm finish (applies to the whole app). Seed key `6b74b7d7`. References: `design-references/` (local only; Rankly, RankPilot): calibrate calm/light/airy finish, not identity.
+- **Visual direction:** The Inspection Report, calm finish (applies to the whole app). Seed key `6b74b7d7`. References: `design-references/` (local only; Rankly, RankPilot, Semrush empty home): calibrate calm/light/airy finish, not identity.
 
 ## 1. Job and audience
 Agencies/freelancers at the start of a work session with 10–50+ client sites. First question: "what needs me today?", then "how is everything doing?". A working screen, not a showcase.
@@ -18,7 +18,7 @@ Within seconds: which sites need action and why, and a direct jump into that wor
 - Raises kept from declined challengers: one stepped score band ramp is the only score color system; nothing disappears, it cancels (reverted changes stamped and kept); next attention item one keystroke away; grid built from 1px rules; index entries weighted by outstanding work.
 
 ## 4. Layout by project count
-- 0 projects: "Scan your site" field front and center (instant scores, no plugin) → "Connect WordPress to fix these".
+- 0 projects: "Scan your site" field front and center (instant scores, no plugin) → "Connect WordPress to fix these". Reference: Semrush empty home (`design-references/semrush-empty-home.png`): one centered headline + one URL field + one action, everything else quiet. Keep that focus; skip its decorative wave background.
 - 1 project: skip this screen; land on the project overview.
 - 2–12: "Needs attention" strip (e.g. "3 score drops · 2 disconnected · 4 awaiting sign-off", each a filter) → card grid (3 across desktop) → "Add a project" card.
 - 13+: same strip → list view by default (domain, environment dots, 3 scores, attention tag, ⋯).
