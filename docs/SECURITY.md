@@ -88,7 +88,7 @@
 - Job payloads carry IDs only, never secrets.
 
 ### Secrets at rest (ADR-0007)
-- AI keys, Google tokens, and plugin secrets are envelope-encrypted with the environment's Cloud KMS key. Write-only from the UI (masked, last 4 chars). Decrypted only in the process that uses them, for the duration of the call; never logged, never sent to the browser or to Sentry.
+- AI keys, Google tokens, and plugin secrets are envelope-encrypted with the deployment stage's Cloud KMS key. Write-only from the UI (masked, last 4 chars). Decrypted only in the process that uses them, for the duration of the call; never logged, never sent to the browser or to Sentry.
 - A user's failing AI key never falls back silently to the platform key.
 
 ### Crawler (ADR-0010)
@@ -124,7 +124,7 @@
 - [ ] Plugin: signature, timestamp, and replay checks tested; operation set fuzzed with malformed values; capability checks on all admin screens
 - [ ] Crawler SSRF tests pass (private IPs, IPv6, redirects to internal hosts, DNS rebinding)
 - [ ] Worker cross-workspace tests pass; no raw queries outside `forWorkspace`
-- [ ] Secrets: KMS keys per environment; no plaintext secrets in DB, logs, or Sentry events
+- [ ] Secrets: KMS keys per deployment stage (production key only in `svp-prod`); no plaintext secrets in DB, logs, or Sentry events
 - [ ] Platform admins have MFA; access codes hashed and rate-limited
 - [ ] Stripe webhooks verified (from launch)
 - [ ] Plugin passes wordpress.org guidelines review (Plugin Check tool) before submission

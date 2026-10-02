@@ -1,5 +1,7 @@
 # Setup guide
 
+> **Deployment stages** = copies of our own app: **local** (your Mac), **staging** (online, for testers, free tiers, your personal accounts), **production** (launch, paid plans, accounts under the company name). Not to be confused with customers' WordPress *environments*.
+
 Accounts and services to create, **in the phase they're needed**. Don't create anything before its phase. Claude walks through each step with you when the phase starts; dashboards change over time, so if a screen looks different, ask rather than guess.
 
 Secrets go into `.env.local` (local, git-ignored) or the host's environment settings. Never into code, chat, or git. `.env.example` lists every variable name.
@@ -16,11 +18,11 @@ Secrets go into `.env.local` (local, git-ignored) or the host's environment sett
 - [ ] GitHub repo: done (`BladimirLopez07/search-visibility-platform`, private, HTTPS auth via `gh`).
 
 ### 2. Google Cloud (KMS, and later PageSpeed + Search Console)
-- [ ] Create a Google Cloud account and a project, e.g. `svp-dev`. (Later: `svp-staging`, `svp-prod`.)
+- [ ] Create a Google Cloud account (personal) and a project `svp-nonprod`. It serves both local and staging. Production gets its own project `svp-prod` under the company account at launch.
 - [ ] Enable billing on the project (KMS requires it; expected cost: cents per month).
 - [ ] Enable the **Cloud Key Management Service (KMS) API**.
-- [ ] Create a key ring (e.g. `svp`) and a symmetric encryption key (e.g. `secrets-dev`), with automatic rotation (e.g. 90 days).
-- [ ] Create a **service account** `app-kms-dev` and grant it only **Cloud KMS CryptoKey Encrypter/Decrypter** on that one key.
+- [ ] Create a key ring (e.g. `svp`) and a symmetric encryption key `secrets-local`, with automatic rotation (e.g. 90 days). (Staging gets its own key `secrets-staging` in the same project at the tester stage.)
+- [ ] Create a **service account** `app-kms-local` and grant it only **Cloud KMS CryptoKey Encrypter/Decrypter** on that one key.
 - [ ] Create a JSON key for it; store the file **outside the repo** and set its path in `.env.local` (`GOOGLE_APPLICATION_CREDENTIALS`).
 - [ ] Enable the **PageSpeed Insights API**; create an **API key** restricted to that API → `PAGESPEED_API_KEY`.
 
@@ -43,21 +45,26 @@ Secrets go into `.env.local` (local, git-ignored) or the host's environment sett
 
 ## Phase 2: Tester stage
 
-### 7. Product domain
+### 7. Product domain and company account
 - [ ] Choose the product name and buy the domain (needed for email and the tester URL).
+- [ ] Create the company Google account (ideally Google Workspace on the product domain). Production accounts and the `svp-prod` Google Cloud project will live under it.
+
+### 7b. Google Cloud staging key
+- [ ] In `svp-nonprod`: key `secrets-staging` + service account `app-kms-staging` (encrypt/decrypt on that key only).
 
 ### 8. Supabase cloud project "staging"
 - [ ] Create project (region near your testers). Save URL, anon key, service-role key, and database connection strings into Vercel/Railway settings (never in code).
 - [ ] Auth: enable email (magic link + password) and Google; set site URL and redirect URLs; set custom SMTP (Resend, below).
 
 ### 9. Google OAuth (Google login + Search Console)
-- [ ] In the Google Cloud staging project: OAuth consent screen (app name, support email, privacy policy URL, scopes incl. Search Console read-only).
+- [ ] In `svp-nonprod`: OAuth consent screen (app name, support email, privacy policy URL, scopes incl. Search Console read-only).
 - [ ] OAuth client (web) with redirect URIs for Supabase Auth and the app's Search Console callback.
-- [ ] Add testers as test users while the consent screen is in "testing" mode; Google verification of the Search Console scope is needed before public launch (can take weeks; start early).
+- [ ] Add testers as test users while the consent screen is in "testing" mode.
+- [ ] **Start early:** create `svp-prod` under the company account and submit its OAuth consent screen for Google verification of the Search Console scope. Required before public launch and can take weeks.
 
 ### 10. Vercel
 - [ ] Create account, import the GitHub repo, set the root to `apps/web`.
-- [ ] Environment variables per environment; connect the domain.
+- [ ] Environment variables per deployment stage; connect the domain.
 - [ ] Set up workload identity federation to Google Cloud for KMS (no key file on Vercel).
 
 ### 11. Railway
@@ -73,8 +80,8 @@ Secrets go into `.env.local` (local, git-ignored) or the host's environment sett
 
 ## Phase 3: Before launch
 
-### 14. Production environment
-- [ ] Separate Google Cloud project `svp-prod` (own KMS key and service account), Supabase **Pro** project "production" (backups on), Vercel **Pro**, Railway production service, Sentry production environment.
+### 14. Production (accounts under the company name)
+- [ ] Google Cloud project `svp-prod` (own KMS key and service account), Supabase **Pro** project "production" (backups on), Vercel **Pro**, Railway production service, Sentry production environment.
 
 ### 15. Stripe
 - [ ] Create account, complete business verification, products and prices per plan and add-on, Customer Portal settings, webhook endpoint + signing secret.

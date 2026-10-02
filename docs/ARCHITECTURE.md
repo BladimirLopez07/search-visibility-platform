@@ -3,7 +3,7 @@
 > Built from `docs/REQUIREMENTS.md` and `docs/superpowers/specs/2026-10-01-v1-product-design.md`. Written before implementation; update it when the architecture changes. Each significant choice has a decision record in `docs/adr/`.
 
 ## Overview
-A Next.js web app (dashboard, marketing site, public scan page, and the API used by the UI and the WordPress plugin) runs on Vercel. Supabase provides Postgres (all data, plus the pg-boss job queue) and authentication. A separate Node worker (Railway in hosted environments, your machine during development) runs every slow or background job: crawling, scoring, PageSpeed, AI calls, pushes, verification, rollbacks, scheduled re-scans, and Search Console sync. A PHP plugin on each WordPress site connects to the app with per-environment keys and applies a fixed set of operations. Secrets are encrypted with keys held in Google Cloud KMS.
+A Next.js web app (dashboard, marketing site, public scan page, and the API used by the UI and the WordPress plugin) runs on Vercel. Supabase provides Postgres (all data, plus the pg-boss job queue) and authentication. A separate Node worker (Railway in hosted stages, your machine during development) runs every slow or background job: crawling, scoring, PageSpeed, AI calls, pushes, verification, rollbacks, scheduled re-scans, and Search Console sync. A PHP plugin on each WordPress site connects to the app with per-environment keys and applies a fixed set of operations. Secrets are encrypted with keys held in Google Cloud KMS.
 
 ```mermaid
 flowchart LR
@@ -115,16 +115,20 @@ Most tables carry `workspace_id` (denormalized) so RLS policies stay simple: "me
 - **Enforced at:** the server for every read and write: explicit checks in the data layer + RLS policies in Postgres. Next.js middleware only refreshes sessions and redirects; it never authorizes. The worker enforces workspace scoping in code (see Data flow).
 - **Plugin side:** WordPress capabilities (`current_user_can`) for the per-page panel (edit that post) and revert-all / settings (`manage_options`).
 
-## Environments and config
-| Environment | Web | Worker | Database | WordPress test sites |
+## Deployment stages and config
+> Terminology: **"environment"** always means a customer's WordPress site (production / staging / dev) inside a project. Copies of *our own app* are **deployment stages**: local, staging, production.
+
+| Deployment stage | Web | Worker | Database | WordPress test sites |
 |---|---|---|---|---|
 | Local | `next dev` | `pnpm worker:dev` on your machine | Supabase CLI local stack (Docker) | wp-env (Docker), Local by Flywheel |
 | Testers (staging) | Vercel (Hobby during non-commercial testing) | Railway | Supabase cloud project "staging" | owner's personal site and sample sites |
 | Production (launch) | Vercel Pro | Railway | Supabase Pro project "production" | customers |
 
-- Each environment has its own Supabase project, KMS key, Sentry environment, and API keys. No data or keys shared between them.
+- Each stage has its own database, KMS key, Sentry environment tag, and API keys. No data or keys shared between stages.
+- **Google Cloud: two projects.** `svp-nonprod` (owner's personal account) holds separate KMS keys and service accounts for local and staging; `svp-prod` (created under the company account at launch) holds production only.
+- **Accounts:** local and staging run on the owner's personal accounts and free tiers; production accounts are created under the company name before launch (projects can be transferred where useful).
 - Secrets live in: Vercel and Railway environment settings, and `.env.local` (git-ignored) for local. `.env.example` lists every variable with no values. Only Supabase URL/anon key, Turnstile site key, and Sentry DSN may use `NEXT_PUBLIC_*`.
-- Google Cloud credentials: Vercel uses workload identity federation (no stored key); Railway and local use a service-account key limited to KMS encrypt/decrypt on that environment's key.
+- Google Cloud credentials: Vercel uses workload identity federation (no stored key); Railway and local use a service-account key limited to KMS encrypt/decrypt on that stage's key.
 
 ## Folder structure
 ```

@@ -13,7 +13,7 @@ We store user AI keys, Google OAuth refresh tokens, and per-environment plugin s
 4. **Supabase Vault**: convenient; decryption happens inside the DB, so a DB compromise exposes secrets.
 
 ## Decision
-Google Cloud KMS with envelope encryption: each secret encrypted with a random data key (AES-256-GCM); the data key is wrapped by the environment's KMS key. One KMS key per environment (local/dev, staging, production).
+Google Cloud KMS with envelope encryption: each secret encrypted with a random data key (AES-256-GCM); the data key is wrapped by the environment's KMS key. One KMS key per deployment stage (local, staging, production). Google Cloud projects: `svp-nonprod` (local + staging keys) and `svp-prod` (production, under the company account).
 
 ## Why
 Strongest separation for little cost and no new vendor.
