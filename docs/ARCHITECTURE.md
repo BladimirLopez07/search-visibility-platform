@@ -1,6 +1,6 @@
 # Architecture: WP Dashboard (working name)
 
-> Built from `docs/REQUIREMENTS.md` and `docs/superpowers/specs/2026-10-01-v1-product-design.md`. Written before implementation; update it when the architecture changes. Each significant choice has a decision record in `docs/adr/`.
+> **Status:** approved by owner (2026-10-01). Built from `docs/REQUIREMENTS.md` and `docs/superpowers/specs/2026-10-01-v1-product-design.md`. Written before implementation; update it when the architecture changes. Each significant choice has a decision record in `docs/adr/`.
 
 ## Overview
 A Next.js web app (dashboard, marketing site, public scan page, and the API used by the UI and the WordPress plugin) runs on Vercel. Supabase provides Postgres (all data, plus the pg-boss job queue) and authentication. A separate Node worker (Railway in hosted stages, your machine during development) runs every slow or background job: crawling, scoring, PageSpeed, AI calls, pushes, verification, rollbacks, scheduled re-scans, and Search Console sync. A PHP plugin on each WordPress site connects to the app with per-environment keys and applies a fixed set of operations. Secrets are encrypted with keys held in Google Cloud KMS.

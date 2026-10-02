@@ -45,9 +45,8 @@ Secrets go into `.env.local` (local, git-ignored) or the host's environment sett
 
 ## Phase 2: Tester stage
 
-### 7. Product domain and company account
-- [ ] Choose the product name and buy the domain (needed for email and the tester URL).
-- [ ] Create the company Google account (ideally Google Workspace on the product domain). Production accounts and the `svp-prod` Google Cloud project will live under it.
+### 7. Product domain
+- [ ] Choose the product name and buy the domain (needed for email sending and the tester URL). Dev and staging accounts stay on your personal Gmail.
 
 ### 7b. Google Cloud staging key
 - [ ] In `svp-nonprod`: key `secrets-staging` + service account `app-kms-staging` (encrypt/decrypt on that key only).
@@ -59,8 +58,7 @@ Secrets go into `.env.local` (local, git-ignored) or the host's environment sett
 ### 9. Google OAuth (Google login + Search Console)
 - [ ] In `svp-nonprod`: OAuth consent screen (app name, support email, privacy policy URL, scopes incl. Search Console read-only).
 - [ ] OAuth client (web) with redirect URIs for Supabase Auth and the app's Search Console callback.
-- [ ] Add testers as test users while the consent screen is in "testing" mode.
-- [ ] **Start early:** create `svp-prod` under the company account and submit its OAuth consent screen for Google verification of the Search Console scope. Required before public launch and can take weeks.
+- [ ] Add testers as test users while the consent screen is in "testing" mode (up to 100). Testers will see your personal Gmail as the support email; fine for a private test group.
 
 ### 10. Vercel
 - [ ] Create account, import the GitHub repo, set the root to `apps/web`.
@@ -79,6 +77,10 @@ Secrets go into `.env.local` (local, git-ignored) or the host's environment sett
 ---
 
 ## Phase 3: Before launch
+
+### 13b. Company account (do this first, early in the phase)
+- [ ] Create the company Google account (ideally Google Workspace on the product domain). All production accounts and the `svp-prod` Google Cloud project live under it.
+- [ ] **Start early:** create `svp-prod`, set up its OAuth consent screen, and submit it for Google verification of the Search Console scope. Required before public launch and can take weeks.
 
 ### 14. Production (accounts under the company name)
 - [ ] Google Cloud project `svp-prod` (own KMS key and service account), Supabase **Pro** project "production" (backups on), Vercel **Pro**, Railway production service, Sentry production environment.
