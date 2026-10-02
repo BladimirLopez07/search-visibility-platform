@@ -1,5 +1,5 @@
 <!-- project-setup:start -->
-## Stack: React · Web app
+## Stack: React (Next.js) · Web app
 
 ## Design skills
 - Layout, typography, color, UX review, polish: use Impeccable (`/impeccable <command>`).
@@ -42,3 +42,6 @@ Use Superpowers for substantial work, not for small fixes, copy changes, or sing
 - React: Choose libraries with `pick-ui-library`. Explore UI alternatives with `prototype`.
 - WordPress connector plugin: escape all output (`esc_html`, `esc_attr`, `esc_url`, `wp_kses_post`); sanitize all input (`sanitize_text_field` etc.); nonces + `current_user_can()` on every form and AJAX/REST handler; `$wpdb->prepare()` for queries; no secrets in plugin files.
 <!-- project-setup:end -->
+
+## Notes
+- `docs/NOTES.md`: the owner's notes (to revisit, research, ideas for later). When the owner says "add a note", put it there, not in REQUIREMENTS.md. Check it before designing the related feature.

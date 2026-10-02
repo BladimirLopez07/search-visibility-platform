@@ -53,9 +53,7 @@ Every account is a **workspace** (a company or agency). Roles are checked on the
   - [ ] Check weights live in a versioned config; scans record the scoring version; a version change is marked on charts and never triggers a "score dropped" alert.
   - [ ] Unproven GEO signals (e.g. `llms.txt`) are labelled "emerging" and weighted lightly.
   - [ ] A partial scan is marked incomplete and does not trigger drop alerts.
-  - [ ] Score drops and new critical issues trigger email + in-app alerts.
-
-### 5. Business Profile
+  - [ ] Score drops and new critical issues trigger email + in-app alerts.### 5. Business Profile
 - **Who:** Owner/Admin/Editor
 - **Flow:** paid plans: after first scan, one AI call drafts the profile from homepage/about/services pages → user reviews and edits. Free: filled in manually.
 - **Acceptance criteria:**
@@ -80,18 +78,21 @@ Every account is a **workspace** (a company or agency). Roles are checked on the
 - **Pushable in v1:** SEO title, meta description, canonical, robots/noindex, Open Graph; JSON-LD schema (Organization, LocalBusiness, FAQ, Article, Product, Breadcrumb); `llms.txt`; robots.txt AI-crawler rules; image alt text; redirects (301).
 - **Acceptance criteria:**
   - [ ] Writes into Yoast, Rank Math, or AIOSEO fields when present; otherwise the plugin outputs the tags itself.
+  - [ ] **Safe mode:** the plugin detects all known SEO plugins (incl. unsupported ones such as SEOPress, The SEO Framework, Slim SEO, SmartCrawl, Squirrly, Jetpack SEO). If an unsupported one is active, metadata push is disabled with a clear message ("SEOPress detected: metadata push not supported yet"), so the site never gets duplicate titles/meta; non-conflicting operations (`llms.txt`, robots rules, alt text, redirects, and schema that doesn't duplicate theirs) stay available.
   - [ ] The plugin accepts only this fixed set of operations; every value is validated and sanitized; schema must be valid JSON-LD; redirects stay on-site unless an Admin allows external targets.
   - [ ] Each change reports its own status; nothing is half-applied silently. Unreachable plugin → retries up to 24h → failed with reason.
   - [ ] Verification re-fetches the page; on failure the plugin purges known caches (WP Rocket, W3TC, LiteSpeed, WP Engine, …) and re-checks, then shows "applied, not visible yet".
 
 ### 8. Roll back
-- **Who:** Editor (non-production), Admin (production)
-- **Flow:** roll back one change or a whole change set from the dashboard; or "Revert all changes" from the plugin before uninstalling.
+- **Who:** in the app: Editor (non-production), Admin (production). In WordPress: any WordPress user who can edit that post (per-page), or a WordPress administrator (revert all).
+- **Flow:** **App (primary):** roll back one change, a whole change set, or everything on a page, with diffs and history. **WordPress (safety net):** an "[App] changes" panel in the post/page editor sidebar listing what the app changed on that page, with Revert per change; and "Revert all changes made by [App]" on the plugin settings page (with confirmation), for emergencies and before uninstalling.
 - **Acceptance criteria:**
   - [ ] App database holds the full change history (who, when, change set, old/new values, environment, approval, verification).
   - [ ] Plugin keeps a local table of old values for every field it changed, so rollback works even when disconnected or after cancellation.
   - [ ] If a field was edited in WordPress after the push, rollback warns and asks instead of overwriting.
   - [ ] Cancelled subscriptions keep applied changes; push stops; local rollback stays available.
+  - [ ] The per-page WordPress panel shows each change (field, date, who pushed it) and is visible only to WordPress users who can edit that post.
+  - [ ] Every rollback done in WordPress is reported back to the app, so the app history stays the source of truth ("Reverted in WordPress by <user>"). If disconnected, the plugin queues the report and sends it on reconnect.
 
 ### 9. Ongoing value (retention)
 - **Who:** paid plans
@@ -198,4 +199,5 @@ Starting plan shape (placeholders to tune):
 - Which AI models for Business Profile and bulk suggestions (architecture step: compare on sample sites for cost and quality; record in an ADR).
 - Database/auth/queue/email provider choices (architecture step, ADRs).
 - Exact SEO/AEO/GEO checks and starting weights (defined during scoring engine design; tuned in testing).
+- Plan structure, signal research, and post-type defaults: see `docs/NOTES.md`.
 - Expect changes from tester feedback; update this file when scope changes.

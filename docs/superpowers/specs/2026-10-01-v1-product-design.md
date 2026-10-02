@@ -1,13 +1,13 @@
 # v1 Product Design: AI SEO/AEO/GEO platform with one-click push to WordPress
 
 - **Date:** 2026-10-01
-- **Status:** Approved in brainstorming; pending owner review of this document
+- **Status:** Approved by owner (2026-10-01)
 - **What v1 is:** `docs/REQUIREMENTS.md` (scope, roles, acceptance criteria, plans). This document is **how** it works.
 - **Next:** architecture step (`docs/ARCHITECTURE.md`, ADRs, `docs/SECURITY.md` threat model), then implementation plans per sub-project.
 
 ## 1. Approach
 
-Next.js app + managed Postgres + a separate Node worker (chosen over a Vite SPA + standalone API, which means more plumbing and no SSR for SEO-critical public pages, and over Firebase, which fits this relational data and long-running crawls poorly). Exact providers (Supabase vs Neon, Supabase Auth vs Clerk, queue library, email, hosting for the worker) are decided in the architecture step with ADRs.
+Next.js app + managed Postgres + a separate Node worker. Next.js is the React framework: all UI is React components; Next.js adds server rendering (needed so the marketing site and public scan page are readable by search engines and AI crawlers), API routes, and routing. Chosen over a Vite SPA + standalone API, which means more plumbing and no SSR for SEO-critical public pages, and over Firebase, which fits this relational data and long-running crawls poorly. Exact providers (Supabase vs Neon, Supabase Auth vs Clerk, queue library, email, hosting for the worker) are decided in the architecture step with ADRs.
 
 ## 2. Components
 
@@ -21,7 +21,7 @@ Next.js app + managed Postgres + a separate Node worker (chosen over a Vite SPA 
 | Scoring engine | Pure function: page facts + scoring config version → scores + issues. No I/O | Called by worker; unit-tested on HTML snapshots |
 | AI layer | One interface over OpenRouter/Anthropic/OpenAI/Google; picks platform or workspace key; quotas; content-hash cache; Zod validation | Called by worker |
 | Connector interface | `readState`, `applyChange`, `rollbackChange`, `verify`, `capabilities` | Implemented by WordPress connector in v1 |
-| WordPress plugin (PHP) | Connect flow; signed REST API; fixed operation set; SEO-plugin adapters; old-value table; editor/builder detection; publish notifications; cache purge; revert-all before uninstall | App API |
+| WordPress plugin (PHP) | Connect flow; signed REST API; fixed operation set; SEO-plugin adapters + safe mode; old-value table; per-page changes panel with revert; editor/builder detection; publish notifications; cache purge; revert-all before uninstall | App API |
 | Billing | Stripe Checkout, Customer Portal, webhooks → plan state; daily reconciliation | Web app |
 | Google integration | Search Console OAuth + sync; PageSpeed API | Worker |
 
@@ -58,7 +58,9 @@ Adding Shopify or a headless connector later means implementing the connector in
 2. Worker sends operations to plugin; plugin writes old value to its local table, applies new value (into Yoast/Rank Math/AIOSEO if present, else its own output), returns per-change status.
 3. Worker re-fetches page to verify; on mismatch plugin purges known caches and worker re-checks; persistent mismatch → "applied, not visible yet".
 4. Promote: re-apply a staging change set to production (new change set, linked to the original).
-5. Rollback: restore stored old values (one change or whole set). Plugin compares current value with the value it set; if edited since, the app asks before overwriting.
+5. Rollback: restore stored old values (one change, whole set, or a page). Plugin compares current value with the value it set; if edited since, the user is asked before overwriting.
+   - **From the app (primary):** full diffs, history, role rules.
+   - **From WordPress (safety net):** per-page "[App] changes" panel in the editor sidebar (Revert per change; users who can edit that post) and "Revert all" on the plugin settings page (administrators). Each WordPress-side rollback is reported to the app (queued if disconnected), so the app history stays the source of truth.
 
 ### Change history ownership
 - App DB = source of truth (who, when, set, old/new, environment, approval, verification).
