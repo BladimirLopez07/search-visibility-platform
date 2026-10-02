@@ -21,3 +21,6 @@ coverage/
 *.log
 .vscode/*
 !.vscode/extensions.json
+
+# Third-party design reference screenshots (reference only, not redistributed)
+design-references/

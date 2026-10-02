@@ -12,7 +12,7 @@ Owner's running notes: things to revisit, research, and ideas. Not requirements:
 - **Post types worth improving** (2026-10-01): which post types (pages, blog posts, products, custom post types) matter most, so the app can pick sensible scan defaults and suggest which ones to improve.
 
 ## Design input (for `/impeccable shape`)
-- **Projects home like WP Engine / SiteGround** (2026-10-01): projects as cards with a ⋯ menu (scan now, open in WordPress, settings, disconnect, archive). Add a card/list toggle, search, sort (name, lowest score, most alerts, last scan), and filters for agencies with many projects; grouping by client/tags later.
+- **Projects home adapts to project count** (2026-10-01, agreed): 1 project → skip the list, land on that project's overview. ~2–12 → cards (domain, 3 scores with deltas, environment badges, alerts, ⋯ menu: scan now, open in WordPress, settings, disconnect, archive). ~13+ → list view by default with a "Needs attention" strip (score drops, disconnected, pending approvals), search, sort (lowest score, most alerts, last scan), filters, bulk "Scan now". Card/list toggle everywhere, remembered per user; same ⋯ menu in both. Later: tags / client grouping, bulk export.
 
 ## Ideas for later
 - **More SEO plugin adapters** (2026-10-01): add full support for SEOPress and The SEO Framework after v1 (v1 supports Yoast, Rank Math, AIOSEO, plus safe mode for the rest). Prioritize by which SEO plugins testers and early customers actually run; the plugin reports it per site.
