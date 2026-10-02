@@ -1,44 +1,171 @@
-# Architecture: <product name>
+# Architecture: WP Dashboard (working name)
 
-> Built from `docs/REQUIREMENTS.md`. Written before implementation; update it when the architecture changes. Each significant choice gets a decision record in `docs/adr/`.
+> Built from `docs/REQUIREMENTS.md` and `docs/superpowers/specs/2026-10-01-v1-product-design.md`. Written before implementation; update it when the architecture changes. Each significant choice has a decision record in `docs/adr/`.
 
 ## Overview
-<3-5 sentences and a simple diagram (mermaid) of the main pieces: client, API, database, auth, third parties.>
+A Next.js web app (dashboard, marketing site, public scan page, and the API used by the UI and the WordPress plugin) runs on Vercel. Supabase provides Postgres (all data, plus the pg-boss job queue) and authentication. A separate Node worker (Railway in hosted environments, your machine during development) runs every slow or background job: crawling, scoring, PageSpeed, AI calls, pushes, verification, rollbacks, scheduled re-scans, and Search Console sync. A PHP plugin on each WordPress site connects to the app with per-environment keys and applies a fixed set of operations. Secrets are encrypted with keys held in Google Cloud KMS.
+
+```mermaid
+flowchart LR
+  U[Browser] -->|HTTPS| W[Next.js web app<br/>Vercel]
+  W -->|Drizzle, RLS as user| DB[(Supabase Postgres<br/>data + pg-boss queue)]
+  W -->|Supabase Auth| AU[Supabase Auth]
+  W -->|enqueue jobs| DB
+  WK[Node worker<br/>Railway / local] -->|consume jobs, service connection| DB
+  WK -->|crawl| SITES[Public websites]
+  WK -->|signed REST| WP[WordPress plugin<br/>customer sites]
+  WP -->|signed REST: events, rollback reports| W
+  WK --> PSI[Google PageSpeed API]
+  WK --> GSC[Google Search Console API]
+  WK --> AI[AI providers<br/>OpenRouter / Anthropic / OpenAI / Google]
+  W & WK --> KMS[Google Cloud KMS]
+  W & WK --> SE[Sentry]
+  W --> EM[Resend email]
+  W -.from launch.-> ST[Stripe]
+```
 
 ## Stack
-| Layer | Choice | Why (link ADR) |
+| Layer | Choice | Why (ADR) |
 |---|---|---|
-| Frontend | <Vite SPA / Next.js / Nuxt> | |
-| Backend / API | <Next.js route handlers, Express, Supabase, Firebase…> | |
-| Database | | |
-| Auth | <provider; session vs token> | |
-| File storage | | |
-| Email / notifications | | |
-| Hosting | <Vercel, Netlify, Fly, Render…> | |
+| Code layout | pnpm workspaces + Turborepo monorepo; TypeScript everywhere except the PHP plugin | [ADR-0001](adr/0001-monorepo.md) |
+| Frontend + API | Next.js (App Router), React, server actions + route handlers | [ADR-0002](adr/0002-nextjs-on-vercel.md) |
+| Database | Supabase Postgres | [ADR-0003](adr/0003-supabase-postgres-and-auth.md) |
+| Auth | Supabase Auth (magic link, password, Google, MFA); session in httpOnly cookies via `@supabase/ssr` | [ADR-0003](adr/0003-supabase-postgres-and-auth.md) |
+| Database access | Drizzle ORM; schema + RLS policies in code; `drizzle-kit generate` + `migrate` | [ADR-0004](adr/0004-drizzle-orm.md) |
+| Background jobs | pg-boss queue in Postgres; separate Node worker | [ADR-0005](adr/0005-pgboss-and-worker.md) |
+| AI | Vercel AI SDK over OpenRouter / Anthropic / OpenAI / Google; Zod structured output; models TBD | [ADR-0006](adr/0006-ai-layer.md) (Proposed) |
+| Secret encryption | Envelope encryption with Google Cloud KMS | [ADR-0007](adr/0007-kms-envelope-encryption.md) |
+| Plans and billing | Entitlements + access codes now; Stripe at launch | [ADR-0008](adr/0008-entitlements-and-access-codes.md) |
+| Plugin connection | Redirect authorization (code + state + PKCE) with code fallback; HMAC-signed requests | [ADR-0009](adr/0009-plugin-connection-protocol.md) |
+| Crawler | undici + cheerio + robots-parser + SSRF guard; no headless browser in v1 | [ADR-0010](adr/0010-crawler.md) |
+| Rate limiting / bot protection | Postgres-based rate limits + Cloudflare Turnstile | [ADR-0011](adr/0011-rate-limiting.md) |
+| File storage | None in v1 (no uploads). Supabase Storage if needed later | — |
+| Email | Resend + React Email (from tester stage) | [ADR-0012](adr/0012-operational-services.md) |
+| Monitoring | Sentry (web + worker) from day one | [ADR-0012](adr/0012-operational-services.md) |
+| Hosting | Vercel (web), Railway (worker, from tester stage), Supabase (DB) | [ADR-0002](adr/0002-nextjs-on-vercel.md), [ADR-0005](adr/0005-pgboss-and-worker.md) |
+| UI library | Chosen in the design step with `pick-ui-library` | (future ADR) |
 
 ## Data model
-<Main entities, key fields, relationships. Mark sensitive fields.>
+Most tables carry `workspace_id` (denormalized) so RLS policies stay simple: "member of this workspace". 🔒 = sensitive.
+
+**Accounts and access**
+- `profiles` (user_id → `auth.users`, name, avatar) 🔒 personal
+- `workspaces` (id, name, created_by)
+- `workspace_members` (workspace_id, user_id, role: owner | admin | editor | viewer)
+- `invitations` (workspace_id, email 🔒, role, token_hash, expires_at, accepted_at)
+- `platform_admins` (user_id) — allowlist for the admin area
+- `audit_log` (workspace_id nullable, actor_user_id, actor_type: user | system | wordpress | platform_admin, action, target_type, target_id, metadata, ip 🔒, created_at)
+
+**Plans and billing**
+- `plans` (id, name, limits jsonb, features jsonb, is_public, sort)
+- `entitlements` (workspace_id, plan_id, source: code | manual | stripe | trial, starts_at, ends_at, access_code_id, stripe_subscription_id)
+- `access_codes` (id, code_hash, code_prefix, plan_id, duration_days, max_redemptions, redeemed_count, expires_at, revoked_at, note, created_by)
+- `code_redemptions` (access_code_id, workspace_id, user_id, redeemed_at)
+- `addons` (workspace_id, type: seat | project, quantity, source) — schema in v1, used from launch
+
+**Sites**
+- `projects` (workspace_id, name, domain, settings jsonb: require_prod_approval, scan_schedule, ignored_url_patterns)
+- `environments` (project_id, workspace_id, kind: production | staging | dev, url, status: pending | connected | disconnected, plugin_version, site_info jsonb: WP version, SEO plugin(s), active theme, connected_at)
+- `environment_keys` (environment_id, key_id, secret_ciphertext 🔒, wrapped_dek 🔒, created_at, revoked_at)
+- `connection_requests` (workspace_id, project_id, environment_kind, one_time_code_hash, auth_code_hash, pkce_challenge, state, expires_at, used_at)
+- `business_profiles` (project_id, workspace_id, fields jsonb, field_sources jsonb, detected_by_ai, updated_by)
+
+**Scans and scores**
+- `scoring_configs` (version, config jsonb: checks, weights, severities, fix templates; active)
+- `scans` (environment_id, workspace_id, trigger: manual | scheduled | publish | public, status, scoring_version, pages_found, pages_scanned, incomplete, started_at, finished_at)
+- `pages` (environment_id, workspace_id, url, url_hash, wp_post_id, post_type, editor, last_content_hash)
+- `page_snapshots` (scan_id, page_id, status_code, facts jsonb, content_hash)
+- `page_scores` (scan_id, page_id, seo, aeo, geo, check_results jsonb)
+- `site_scores` (scan_id, seo, aeo, geo, issue_counts jsonb)
+- `issues` (environment_id, workspace_id, check_id, page_id nullable, severity, status: open | fix_drafted | applied | ignored | resolved, first_seen_scan_id, last_seen_scan_id, ignore_reason)
+- `speed_results` (url_hash, strategy, lab jsonb, field jsonb, fetched_at) — shared cache, not per workspace
+- `public_scans` (id, url, ip_hash, result jsonb, created_at) — anonymous light scans
+
+**AI**
+- `ai_provider_keys` (workspace_id, provider, secret_ciphertext 🔒, wrapped_dek 🔒, last4, created_by, last_error)
+- `recommendations` (page_id, workspace_id, issue_id, field, suggested_value jsonb, source: rule | ai, model, status: new | accepted | edited | dismissed)
+- `ai_cache` (cache_key = hash(prompt version + model + inputs), output jsonb, model, created_at)
+- `ai_usage` (workspace_id, provider, model, key_source: platform | byok, input_tokens, output_tokens, credits, est_cost, job_id, created_at)
+
+**Changes**
+- `change_sets` (project_id, environment_id, workspace_id, name, status: draft | awaiting_approval | approved | applying | applied | verified | partially_failed | failed | rolled_back, created_by, approved_by, approval_comment, promoted_from_id)
+- `changes` (change_set_id, workspace_id, page_id nullable, operation, target jsonb, old_value jsonb, new_value jsonb, status, verify_status, error, applied_at, rolled_back_at, rollback_source: app | wordpress, rollback_by)
+
+**Monitoring and Google**
+- `alerts` (workspace_id, project_id, type, payload jsonb, created_at) + `alert_reads` (alert_id, user_id)
+- `notification_prefs` (user_id, workspace_id, type, email, in_app)
+- `gsc_connections` (project_id, workspace_id, property, refresh_token_ciphertext 🔒, wrapped_dek 🔒, connected_by)
+- `gsc_daily_metrics` (project_id, date, query/page dimension, clicks, impressions, ctr, position)
+
+**Infrastructure**
+- `rate_limits` (key, window_start, count)
+- `pgboss.*` — managed by pg-boss
 
 ## Data flow
-<How a typical request travels: UI → API → DB → back. Where state lives on the client (server state vs UI state).>
+- **UI reads/writes:** React Server Components and server actions call a data layer in `packages/db`. Each request runs inside a transaction **as the signed-in user** (`authenticated` role + JWT claims), so Postgres RLS applies, **and** the data layer checks role and ownership explicitly. Two layers, every time.
+- **Client state:** server state comes from Server Components and server actions (revalidated after mutations); live job progress (scans, pushes) is polled from a status endpoint (Supabase Realtime can replace polling later). UI-only state (filters, open panels) stays in React state / URL search params.
+- **Background work:** the web app enqueues a pg-boss job with `{ workspaceId, … }` and returns immediately. The worker processes it with a service connection (bypasses RLS) and **must scope every query by the job's `workspaceId`** through a `forWorkspace(id)` data-layer helper; queries without it fail code review and a lint rule.
+- **Plugin → app:** `POST /api/plugin/v1/*` (token exchange, publish events, rollback reports, state). Signature verified before anything else.
+- **App → plugin:** worker calls the site's `/wp-json/<namespace>/v1/*` (apply, rollback, state, purge-cache, health) with signed requests.
+- **Scheduler:** pg-boss cron schedules re-scans, Search Console syncs, entitlement expiry, and cleanup.
 
 ## Auth and permissions
-- **Identity:** <how users sign in>
-- **Authorization:** <role/permission model>
-- **Enforced at:** the server/database for every read and write (never only in the UI).
+- **Identity:** Supabase Auth: email magic link, email + password, Google OAuth; MFA (TOTP) available, required for platform admins. Sessions in httpOnly + Secure + SameSite=Lax cookies via `@supabase/ssr`.
+- **Authorization:** workspace roles (owner, admin, editor, viewer) per REQUIREMENTS; project rule "production pushes require admin approval"; plan features and limits from the active entitlement; platform admin via `platform_admins` allowlist.
+- **Enforced at:** the server for every read and write: explicit checks in the data layer + RLS policies in Postgres. Next.js middleware only refreshes sessions and redirects; it never authorizes. The worker enforces workspace scoping in code (see Data flow).
+- **Plugin side:** WordPress capabilities (`current_user_can`) for the per-page panel (edit that post) and revert-all / settings (`manage_options`).
 
 ## Environments and config
-- Environments: <local, preview, production>
-- Secrets live in: <host's env settings / secret manager>. Never in the repo or in client-exposed variables.
+| Environment | Web | Worker | Database | WordPress test sites |
+|---|---|---|---|---|
+| Local | `next dev` | `pnpm worker:dev` on your machine | Supabase CLI local stack (Docker) | wp-env (Docker), Local by Flywheel |
+| Testers (staging) | Vercel (Hobby during non-commercial testing) | Railway | Supabase cloud project "staging" | owner's personal site and sample sites |
+| Production (launch) | Vercel Pro | Railway | Supabase Pro project "production" | customers |
+
+- Each environment has its own Supabase project, KMS key, Sentry environment, and API keys. No data or keys shared between them.
+- Secrets live in: Vercel and Railway environment settings, and `.env.local` (git-ignored) for local. `.env.example` lists every variable with no values. Only Supabase URL/anon key, Turnstile site key, and Sentry DSN may use `NEXT_PUBLIC_*`.
+- Google Cloud credentials: Vercel uses workload identity federation (no stored key); Railway and local use a service-account key limited to KMS encrypt/decrypt on that environment's key.
 
 ## Folder structure
-<Top-level layout and what goes where.>
+```
+apps/
+  web/            Next.js app: (marketing), (app) dashboard, (admin) platform admin, api/plugin/v1, api/webhooks
+  worker/         Node worker: pg-boss handlers, scheduler
+packages/
+  db/             Drizzle schema, RLS policies, migrations, data layer (asUser, forWorkspace)
+  core/           shared types, Zod schemas, roles/permissions, plans & entitlement logic
+  crawler/        fetching, SSRF guard, robots, extraction → page facts
+  scoring/        pure scoring engine + versioned configs
+  ai/             AI layer: providers, key selection, prompts, cache, metering
+  connectors/     connector interface + WordPress client (signing, operations)
+  crypto/         KMS envelope encryption, HMAC signing helpers
+  ui/             shared components (after UI library choice)
+  config/         tsconfig, eslint, prettier presets
+plugin/           WordPress plugin (PHP), its own tests and build
+docs/             requirements, architecture, ADRs, security, setup, notes
+```
 
 ## Error handling and logging
-<How errors reach the user, what gets logged, where logs go. Never log secrets or personal data.>
+- **Users** see friendly messages and per-item status (scan incomplete, change failed with reason, "applied, not visible yet"). Never stack traces.
+- **Jobs** retry with exponential back-off (limits per job type); permanent failures go to a failed state visible in the UI and to Sentry. Failure handling per scenario: see the design spec, section 8.
+- **Sentry** in web and worker with environment tags; PII scrubbing on; request bodies, headers with tokens, AI keys, and page content excluded.
+- **Structured logs** (JSON) to the host's log stream. Never log secrets, tokens, keys, full emails in bulk, or raw AI prompts containing user data.
+- **Audit log** (database) for security-relevant actions (see REQUIREMENTS task 11, 14).
 
 ## Testing
-<What is tested where: unit, integration, end-to-end. The critical flows that must have tests.>
+- **Unit (Vitest):** scoring engine on stored HTML snapshots; crawler extraction; entitlement and permission logic; crypto and signing helpers; AI output schemas.
+- **Integration (Vitest + local Supabase):** data layer with RLS (a second user/workspace must be denied); job handlers; plugin API signature verification and replay rejection.
+- **Plugin (PHPUnit + wp-env in CI):** operations with Yoast, Rank Math, AIOSEO, none; safe mode with an unsupported SEO plugin; apply, verify, rollback, edited-since, revert-all; capability checks.
+- **End to end (Playwright):** sign up → redeem code → connect local WordPress → scan → generate fix → push to staging → promote → rollback (app and WordPress side).
+- **Security tests:** SSRF cases (private IPs, redirects, DNS rebinding), cross-workspace access, role matrix.
+- **AI evaluation:** recorded sample pages to compare models on quality and cost (feeds ADR-0006).
+- **CI (GitHub Actions):** typecheck, lint, unit + integration tests on every push; plugin tests and E2E on pull requests to `main`.
 
 ## Risks and trade-offs
-- <known limitations, things to revisit at scale>
+- **Worker bypasses RLS.** Mitigated by mandatory `forWorkspace` scoping, lint rule, and cross-workspace tests. Revisit: run worker queries as a restricted role per job if scale allows.
+- **Supabase Auth has no built-in organizations.** We build workspaces, invites, and roles ourselves (we need custom roles anyway).
+- **pg-boss shares the main database.** Fine for year-1 volume; move to a dedicated queue (or separate DB) if job volume starts to affect app queries.
+- **Many vendors** (Vercel, Supabase, Railway, Google Cloud, Sentry, Resend, later Stripe). Each is replaceable and adopted only when its phase needs it (see `docs/SETUP.md`).
+- **No headless rendering.** JavaScript-only sites may score poorly; acceptable for WordPress (server-rendered). Revisit for React/headless connectors.
+- **Vercel function time limits.** All long work runs in the worker; web requests only enqueue and read.
+- **AI model choice unresolved** until evaluation (ADR-0006 Proposed).

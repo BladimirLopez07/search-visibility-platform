@@ -1,0 +1,86 @@
+# Setup guide
+
+Accounts and services to create, **in the phase they're needed**. Don't create anything before its phase. Claude walks through each step with you when the phase starts; dashboards change over time, so if a screen looks different, ask rather than guess.
+
+Secrets go into `.env.local` (local, git-ignored) or the host's environment settings. Never into code, chat, or git. `.env.example` lists every variable name.
+
+---
+
+## Phase 1: Before building (day one)
+
+### 1. Local tools
+- [ ] **Node.js 22 LTS** and **pnpm** (`corepack enable`).
+- [ ] **Docker Desktop**: runs the local Supabase stack and local WordPress (wp-env).
+- [ ] **Supabase CLI** (`brew install supabase/tap/supabase`).
+- [ ] **PHP 8.x + Composer** (`brew install php composer`): for plugin tests.
+- [ ] GitHub repo: done (`BladimirLopez07/search-visibility-platform`, private, HTTPS auth via `gh`).
+
+### 2. Google Cloud (KMS, and later PageSpeed + Search Console)
+- [ ] Create a Google Cloud account and a project, e.g. `svp-dev`. (Later: `svp-staging`, `svp-prod`.)
+- [ ] Enable billing on the project (KMS requires it; expected cost: cents per month).
+- [ ] Enable the **Cloud Key Management Service (KMS) API**.
+- [ ] Create a key ring (e.g. `svp`) and a symmetric encryption key (e.g. `secrets-dev`), with automatic rotation (e.g. 90 days).
+- [ ] Create a **service account** `app-kms-dev` and grant it only **Cloud KMS CryptoKey Encrypter/Decrypter** on that one key.
+- [ ] Create a JSON key for it; store the file **outside the repo** and set its path in `.env.local` (`GOOGLE_APPLICATION_CREDENTIALS`).
+- [ ] Enable the **PageSpeed Insights API**; create an **API key** restricted to that API → `PAGESPEED_API_KEY`.
+
+### 3. Supabase
+- [ ] Create a Supabase account (no cloud project needed yet: development uses the local stack via `supabase start`).
+
+### 4. Sentry
+- [ ] Create a Sentry account (free plan) and an organization.
+- [ ] Two projects: `web` (Next.js) and `worker` (Node). Claude runs the setup wizard with you.
+- [ ] Turn on data scrubbing (default) and add IP address scrubbing.
+
+### 5. AI (development keys)
+- [ ] **OpenRouter** account → API key (use free models during development) → `OPENROUTER_API_KEY`, and/or
+- [ ] **Google AI Studio** API key → `GOOGLE_AI_API_KEY`. Free tier only for development: prompts may be used to improve Google's products, so use only test sites, never customer data.
+
+### 6. Cloudflare Turnstile
+- [ ] Cloudflare account → Turnstile → add a widget for `localhost` → site key and secret key. (Can wait until the public scan page is built.)
+
+---
+
+## Phase 2: Tester stage
+
+### 7. Product domain
+- [ ] Choose the product name and buy the domain (needed for email and the tester URL).
+
+### 8. Supabase cloud project "staging"
+- [ ] Create project (region near your testers). Save URL, anon key, service-role key, and database connection strings into Vercel/Railway settings (never in code).
+- [ ] Auth: enable email (magic link + password) and Google; set site URL and redirect URLs; set custom SMTP (Resend, below).
+
+### 9. Google OAuth (Google login + Search Console)
+- [ ] In the Google Cloud staging project: OAuth consent screen (app name, support email, privacy policy URL, scopes incl. Search Console read-only).
+- [ ] OAuth client (web) with redirect URIs for Supabase Auth and the app's Search Console callback.
+- [ ] Add testers as test users while the consent screen is in "testing" mode; Google verification of the Search Console scope is needed before public launch (can take weeks; start early).
+
+### 10. Vercel
+- [ ] Create account, import the GitHub repo, set the root to `apps/web`.
+- [ ] Environment variables per environment; connect the domain.
+- [ ] Set up workload identity federation to Google Cloud for KMS (no key file on Vercel).
+
+### 11. Railway
+- [ ] Create account, new service from the GitHub repo (`apps/worker`), environment variables, KMS service-account key as a secret variable.
+
+### 12. Resend
+- [ ] Create account, add and verify the sending domain (DNS records), create an API key; configure as Supabase Auth custom SMTP.
+
+### 13. Cloudflare Turnstile
+- [ ] Add the production domain to the Turnstile widget.
+
+---
+
+## Phase 3: Before launch
+
+### 14. Production environment
+- [ ] Separate Google Cloud project `svp-prod` (own KMS key and service account), Supabase **Pro** project "production" (backups on), Vercel **Pro**, Railway production service, Sentry production environment.
+
+### 15. Stripe
+- [ ] Create account, complete business verification, products and prices per plan and add-on, Customer Portal settings, webhook endpoint + signing secret.
+
+### 16. AI production key
+- [ ] Paid account for the chosen low-cost model (ADR-0006), spending limits set in the provider dashboard.
+
+### 17. wordpress.org
+- [ ] wordpress.org account; submit the plugin 4–6 weeks before launch.

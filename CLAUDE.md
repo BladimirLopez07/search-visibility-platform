@@ -43,5 +43,8 @@ Use Superpowers for substantial work, not for small fixes, copy changes, or sing
 - WordPress connector plugin: escape all output (`esc_html`, `esc_attr`, `esc_url`, `wp_kses_post`); sanitize all input (`sanitize_text_field` etc.); nonces + `current_user_can()` on every form and AJAX/REST handler; `$wpdb->prepare()` for queries; no secrets in plugin files.
 <!-- project-setup:end -->
 
+## Setup and accounts
+- `docs/SETUP.md` lists every external account by phase. Only set up what the current phase needs, and walk the owner through it step by step.
+
 ## Notes
 - `docs/NOTES.md`: the owner's notes (to revisit, research, ideas for later). When the owner says "add a note", put it there, not in REQUIREMENTS.md. Check it before designing the related feature.

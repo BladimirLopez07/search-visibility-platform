@@ -7,7 +7,7 @@
 
 ## 1. Approach
 
-Next.js app + managed Postgres + a separate Node worker. Next.js is the React framework: all UI is React components; Next.js adds server rendering (needed so the marketing site and public scan page are readable by search engines and AI crawlers), API routes, and routing. Chosen over a Vite SPA + standalone API, which means more plumbing and no SSR for SEO-critical public pages, and over Firebase, which fits this relational data and long-running crawls poorly. Exact providers (Supabase vs Neon, Supabase Auth vs Clerk, queue library, email, hosting for the worker) are decided in the architecture step with ADRs.
+Next.js app + managed Postgres + a separate Node worker. Next.js is the React framework: all UI is React components; Next.js adds server rendering (needed so the marketing site and public scan page are readable by search engines and AI crawlers), API routes, and routing. Chosen over a Vite SPA + standalone API, which means more plumbing and no SSR for SEO-critical public pages, and over Firebase, which fits this relational data and long-running crawls poorly. Providers were decided in the architecture step: see `docs/ARCHITECTURE.md` and ADRs 0001–0012 (Supabase Postgres + Auth, Drizzle, pg-boss, Railway worker, Google Cloud KMS, Sentry, Resend; Stripe at launch).
 
 ## 2. Components
 
@@ -22,7 +22,7 @@ Next.js app + managed Postgres + a separate Node worker. Next.js is the React fr
 | AI layer | One interface over OpenRouter/Anthropic/OpenAI/Google; picks platform or workspace key; quotas; content-hash cache; Zod validation | Called by worker |
 | Connector interface | `readState`, `applyChange`, `rollbackChange`, `verify`, `capabilities` | Implemented by WordPress connector in v1 |
 | WordPress plugin (PHP) | Connect flow; signed REST API; fixed operation set; SEO-plugin adapters + safe mode; old-value table; per-page changes panel with revert; editor/builder detection; publish notifications; cache purge; revert-all before uninstall | App API |
-| Billing | Stripe Checkout, Customer Portal, webhooks → plan state; daily reconciliation | Web app |
+| Plans and billing | Entitlements + access codes (now); Stripe Checkout, Customer Portal, webhooks → entitlements (from launch) | Web app |
 | Google integration | Search Console OAuth + sync; PageSpeed API | Worker |
 
 Adding Shopify or a headless connector later means implementing the connector interface; nothing else changes.
@@ -75,7 +75,7 @@ Full threat model and pre-launch checklist go in `docs/SECURITY.md`. Design-leve
 3. **Isolation:** every query scoped by workspace and role on the server; Postgres row-level security as a second layer; roles (incl. production approval) enforced server-side.
 4. **Crawler (SSRF):** block private/internal/metadata IPs including via redirects and DNS rebinding; timeouts; size caps; robots.txt; named UA; public scans need Turnstile + rate limits.
 5. **Prompt injection:** page content is untrusted; AI output is data only, schema-validated, never executed; nothing reaches a live site without a human push.
-6. **Billing:** limits enforced server-side from verified Stripe webhook state.
+6. **Billing:** limits enforced server-side from the active entitlement (access codes now; verified Stripe webhook state from launch).
 7. **Audit log** of security-relevant actions.
 
 ## 5. Scoring and AI cost control
@@ -102,7 +102,7 @@ The exact check list and starting weights are defined in the scoring engine's ow
 8. Free-tier keys for development only.
 
 ## 6. Plans and limits
-Plans are DB rows (limits + feature flags), enforced server-side on every action. Starting shape, add-ons, and trial rules: see REQUIREMENTS task 13.
+Plans are DB rows (limits + feature flags), enforced server-side on every action through the workspace's active **entitlement** (source: access code or manual now; Stripe from launch). Platform admins create access codes in the admin area so testers experience the real tier flow without paying. Details: REQUIREMENTS tasks 13–14, ADR-0008.
 
 ## 7. Screens (content, not layout; layouts come from `/impeccable shape`)
 

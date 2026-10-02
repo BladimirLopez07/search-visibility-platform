@@ -1,11 +1,31 @@
-# Security baseline: <product name>
+# Security baseline: WP Dashboard (working name)
 
 > Baseline: OWASP Top 10 (2021) and OWASP ASVS 4.0 Level 1, adapted for a JavaScript web app. The always-on rules also live in `CLAUDE.md`; this file adds the reasoning and the pre-launch checklist. Sensitive data for this app is listed in `docs/REQUIREMENTS.md` → Data.
 
-## Threat model (fill in during architecture)
-- **Assets worth stealing or breaking:** <user accounts, personal data, payments, admin access>
-- **Who might attack:** <random bots, curious users, competitors>
-- **Entry points:** <public pages, API routes, file uploads, webhooks, admin panel>
+## Threat model
+- **Assets worth stealing or breaking (most critical first):**
+  1. **The push channel into customer WordPress sites.** Abuse = rewriting SEO, injecting redirects or schema on thousands of sites at once. This is the crown jewel.
+  2. **Stored secrets:** per-environment plugin keys, users' AI provider keys (direct financial value), Google OAuth refresh tokens (Search Console data).
+  3. **Workspace data isolation:** one customer reading or changing another's projects, scans, change history.
+  4. **Platform admin access:** access-code creation (free paid plans), entitlement changes, cross-workspace visibility.
+  5. **Platform AI and API budget:** the platform AI key and PageSpeed quota (cost and availability).
+  6. **User accounts and personal data:** emails, names, audit log IPs.
+- **Who might attack:**
+  - Bots: credential stuffing, sign-up abuse, scraping the public scanner to crawl third-party sites.
+  - Opportunistic users: free-plan abuse, trying other workspaces' IDs, guessing or sharing access codes.
+  - Malicious site content: pages crafted to inject prompts into the AI or exploit the crawler (SSRF, huge responses, redirect loops).
+  - Attackers targeting a customer site: forging plugin requests, replaying captured requests, stealing a site's connection key.
+  - Insiders in a customer workspace: an Editor trying to push to production without approval.
+- **Entry points:**
+  - Public pages and the public scan endpoint.
+  - Auth endpoints (Supabase Auth), invite acceptance, access-code redemption.
+  - Dashboard server actions and route handlers.
+  - Plugin API `/api/plugin/v1/*` (token exchange, events, rollback reports).
+  - The plugin's REST endpoints on customer sites, and its admin screens (settings, revert-all, per-page panel).
+  - Outbound fetches by the crawler (SSRF surface).
+  - AI inputs built from crawled page content (prompt injection).
+  - Platform admin area.
+  - From launch: Stripe webhooks.
 
 ## Rules
 
@@ -55,6 +75,35 @@
 - Collect only the data the requirements need. Users can delete their account and data.
 - Cookie/analytics consent where the audience requires it (EU/UK/California).
 
+## App-specific rules
+
+### Plugin connection and operations (ADR-0009)
+- Per-environment key pairs; HMAC-SHA256 over method, path, body hash, timestamp, nonce; reject outside a 5-minute window or on a seen nonce. Verify the signature **before** parsing or acting on anything else.
+- The plugin executes only its fixed, versioned operation set. No eval, no arbitrary options/postmeta writes, no file writes except `llms.txt`/robots rules through WordPress APIs.
+- The plugin validates and sanitizes every value itself (never trusts the app): schema must parse as JSON-LD, URLs are `https:` and same-site for redirects unless an Admin enabled external targets, text fields length-capped and sanitized.
+- Disconnect from either side revokes keys immediately. Keys are rotatable.
+
+### Worker and RLS bypass (ADR-0005)
+- The worker's service connection bypasses RLS. Every worker query goes through `forWorkspace(job.workspaceId)`; a lint rule flags raw queries; cross-workspace tests must fail closed.
+- Job payloads carry IDs only, never secrets.
+
+### Secrets at rest (ADR-0007)
+- AI keys, Google tokens, and plugin secrets are envelope-encrypted with the environment's Cloud KMS key. Write-only from the UI (masked, last 4 chars). Decrypted only in the process that uses them, for the duration of the call; never logged, never sent to the browser or to Sentry.
+- A user's failing AI key never falls back silently to the platform key.
+
+### Crawler (ADR-0010)
+- Block private, loopback, link-local, CGNAT, multicast, and cloud-metadata addresses (IPv4 and IPv6), checked at connect time (stops DNS rebinding) and after every redirect. Only `http`/`https`, standard ports.
+- Timeouts, max response size, max redirects, polite concurrency, robots.txt respected, named user agent.
+- Public scans: Turnstile + rate limits per IP hash and per account (ADR-0011).
+
+### AI (ADR-0006)
+- Page content is untrusted input. AI output is data: validated with Zod, length-capped, sanitized like any user input, never executed or rendered as HTML, and never reaches a live site without a human push.
+
+### Roles, approvals, and admin
+- Production pushes, promotions, and rollbacks check role and the project's approval rule on the server.
+- Platform admin routes check the `platform_admins` allowlist on the server; MFA required for platform admins; every admin action is audit-logged.
+- Access codes are random (≥ 128 bits), stored hashed, single display, rate-limited redemption, revocable.
+
 ## Checkpoints
 - **Before merging** any auth, permissions, payments, file upload, or data-model change: run `/security-review`.
 - **Before launch:** walk through the checklist below with Claude and fix or consciously accept each item.
@@ -72,3 +121,10 @@
 - [ ] Backups configured for the database, and a restore tested once
 - [ ] Account deletion works
 - [ ] `/security-review` run on the full codebase
+- [ ] Plugin: signature, timestamp, and replay checks tested; operation set fuzzed with malformed values; capability checks on all admin screens
+- [ ] Crawler SSRF tests pass (private IPs, IPv6, redirects to internal hosts, DNS rebinding)
+- [ ] Worker cross-workspace tests pass; no raw queries outside `forWorkspace`
+- [ ] Secrets: KMS keys per environment; no plaintext secrets in DB, logs, or Sentry events
+- [ ] Platform admins have MFA; access codes hashed and rate-limited
+- [ ] Stripe webhooks verified (from launch)
+- [ ] Plugin passes wordpress.org guidelines review (Plugin Check tool) before submission

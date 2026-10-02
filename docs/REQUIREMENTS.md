@@ -20,11 +20,12 @@ Every account is a **workspace** (a company or agency). Roles are checked on the
 
 ### 1. Sign up and create a workspace
 - **Who:** anyone
-- **Flow:** sign up (email or Google) → workspace created on the Free plan → optional upgrade via Stripe Checkout.
+- **Flow:** sign up (email magic link, email + password, or Google) → workspace created on the Free plan → add first site → pricing page → choose a tier → **redeem an access code** (testing phase) or pay via Stripe Checkout (from launch).
 - **Acceptance criteria:**
-  - [ ] Sign-up, login, password reset, and MFA work through a proven auth provider.
+  - [ ] Sign-up, login, password reset, and MFA work through a proven auth provider (Supabase Auth).
   - [ ] A new workspace starts on Free with Free limits enforced on the server.
-  - [ ] Upgrading through Stripe Checkout unlocks the plan's limits within a minute of the webhook.
+  - [ ] Redeeming a valid access code activates its plan immediately; the pricing page, limits, locked features, and upgrade prompts behave exactly as they will with paid plans.
+  - [ ] From launch: upgrading through Stripe Checkout unlocks the plan's limits within a minute of the webhook.
 
 ### 2. Run a public (light) scan
 - **Who:** anonymous visitor or any logged-in user
@@ -121,13 +122,14 @@ Every account is a **workspace** (a company or agency). Roles are checked on the
   - [ ] Keys for Anthropic, OpenAI, Google (and OpenRouter) can be added per workspace; stored encrypted; shown masked; never returned to the browser.
   - [ ] When a user key fails, the user sees a clear error; the app never silently falls back to the platform key.
 
-### 13. Billing and plans
+### 13. Plans, entitlements, and billing
 - **Acceptance criteria:**
   - [ ] Plans are database rows (limits + feature flags), editable without a deploy; enforced on the server.
-  - [ ] Free plan, paid tiers, optional trial (Stripe setting, card required) supported.
+  - [ ] **Entitlements:** every limit check reads the workspace's active entitlement (plan, source, start/end date), never Stripe directly. Sources: `code`, `manual`, later `stripe` and `trial`.
+  - [ ] **Access codes (testing phase and after launch for promos/partners):** a code grants a plan for a set duration; codes have max redemptions, an expiry date, and can be revoked. When an entitlement ends, the workspace returns to Free (applied changes stay, see task 8).
   - [ ] Add-ons: extra seats and extra projects, per unit.
-  - [ ] Stripe Checkout + Customer Portal; webhooks verified; daily reconciliation with Stripe.
   - [ ] The lowest paid tier is deliberately tight (1 project, 1 seat, capped AI credits) so upgrades have a clear reason.
+  - [ ] **From launch (Stripe):** Checkout + Customer Portal; webhooks verified; daily reconciliation; optional trial (card required). Stripe becomes one more entitlement source; nothing else changes.
 
 Starting plan shape (placeholders to tune):
 
@@ -144,6 +146,14 @@ Starting plan shape (placeholders to tune):
 | Free Viewer seats | no | yes | yes | yes |
 | Admin/Editor roles + approvals | no | no | yes | yes |
 | Bring your own key | no | yes | yes | yes |
+
+### 14. Platform admin
+- **Who:** platform admins only (the owner), listed in a server-side allowlist table; not a workspace role.
+- **Flow:** separate admin area in the web app.
+- **Acceptance criteria:**
+  - [ ] Create access codes (plan, duration, max redemptions, expiry, note); the full code is shown once; list, see redemptions, revoke.
+  - [ ] See workspaces, their plan/entitlement, sites, and usage (scans, AI credits); grant or end a manual entitlement.
+  - [ ] Every admin action is written to the audit log; admin routes check the allowlist on the server.
 
 ## Out of scope for v1
 - **Content auto-apply** (headings, FAQ blocks, body copy pushed into posts). v1 gives copy-ready suggestions only. Later: Gutenberg and Classic editor first, only on sites detected as using them; requires deep research into builder storage formats and heavy testing. v1's plugin already reports editor/builder per page to prepare for this.
@@ -166,16 +176,19 @@ Starting plan shape (placeholders to tune):
 | Change sets and change history (old/new values) | App DB (source of truth) + plugin table (old values) | No | Workspace members; actions per role |
 | User AI keys | App DB, encrypted per row, key held outside DB | Credentials | Write-only; shown masked |
 | Google OAuth tokens | App DB, encrypted | Credentials | Owner/Admin; never shown |
-| Billing (plan, subscription status) | Stripe + app DB mirror | Payment (card data only in Stripe) | Owner |
+| Plans, entitlements, access codes, redemptions | App DB (codes stored hashed) | No | Owner sees own plan; platform admins manage codes |
+| Billing (from launch: subscription status) | Stripe + app DB mirror | Payment (card data only in Stripe) | Owner |
 | Audit log | App DB | Personal (who did what) | Owner/Admin |
 
 ## Integrations
-- **Auth provider**: proven provider (Supabase Auth or Clerk — decided in architecture), email + Google login, MFA.
-- **Stripe**: Checkout, Customer Portal, webhooks, trials, add-ons.
+- **Auth provider**: Supabase Auth (ADR-0003): email magic link, email + password, Google login, MFA.
+- **Stripe** (from launch, ADR-0008): Checkout, Customer Portal, webhooks, trials, add-ons. Testing phase uses access codes instead.
 - **AI providers**: OpenRouter, Anthropic, OpenAI, Google behind one AI layer. Development uses free keys (OpenRouter free models or Google AI Studio); production built-in AI uses a low-cost paid model (free tiers have low rate limits, no SLA, and Google's free tier may use prompts to improve products).
 - **Google Search Console API** (OAuth) and **PageSpeed Insights API**.
 - **Cloudflare Turnstile** for public scans.
-- **Transactional email** (provider decided in architecture) for invites and alerts.
+- **Transactional email**: Resend (from the tester stage) for sign-in emails, invites, and alerts.
+- **Error monitoring**: Sentry (from day one).
+- **Google Cloud KMS** for encrypting stored secrets (ADR-0007).
 - **WordPress plugin** (PHP): signed REST API; Yoast / Rank Math / AIOSEO field support; cache purge for common caching plugins and hosts; self-hosted updates in v1 (e.g. Plugin Update Checker).
 
 ## Non-functional requirements
@@ -190,14 +203,14 @@ Starting plan shape (placeholders to tune):
 ## Launch checklist (product)
 - [ ] Switch built-in AI from free keys to a low-cost paid model; set per-plan AI credit quotas from measured cost per customer.
 - [ ] Set final prices, limits, and add-on prices.
+- [ ] **Integrate Stripe** (Checkout, Customer Portal, webhooks) as an entitlement source; move testers from codes to paid plans or extended codes.
 - [ ] **Submit the WordPress plugin to wordpress.org 4–6 weeks before public launch** (review can take weeks).
 - [ ] Walk through the pre-launch checklist in `docs/SECURITY.md`.
 
 ## Open questions
 - Product name (owner).
 - Final prices, plan limits, add-on prices, trial on/off (owner, after measuring costs in testing).
-- Which AI models for Business Profile and bulk suggestions (architecture step: compare on sample sites for cost and quality; record in an ADR).
-- Database/auth/queue/email provider choices (architecture step, ADRs).
+- Which AI models for Business Profile and bulk suggestions (ADR-0006 stays Proposed until models are compared on sample sites for cost and quality).
 - Exact SEO/AEO/GEO checks and starting weights (defined during scoring engine design; tuned in testing).
 - Plan structure, signal research, and post-type defaults: see `docs/NOTES.md`.
 - Expect changes from tester feedback; update this file when scope changes.
