@@ -1286,6 +1286,17 @@ export async function cleanup(): Promise<void> {
   for (const id of createdUsers) await db.execute(sql`delete from auth.users where id = ${id}`);
   createdUsers.length = createdWorkspaces.length = createdCodes.length = 0;
 }
+
+/** Drizzle wraps Postgres errors ("Failed query: …"); the database's own message is in `cause`. */
+export async function rejectionMessage(p: Promise<unknown>): Promise<string> {
+  try {
+    await p;
+  } catch (e) {
+    const err = e as { message: string; cause?: { message?: string } };
+    return err.cause?.message ?? err.message;
+  }
+  throw new Error("expected the promise to reject");
+}
 ```
 
 - [ ] **Step 2: Write the failing test** `packages/db/test/rls.test.ts`
@@ -1296,7 +1307,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { asUser } from "../src/rls";
 import { accessCodes, entitlements, workspaceMembers, workspaces } from "../src/schema";
 import { seedPlans } from "../src/seed";
-import { cleanup, close, createTestUser, db, trackWorkspace } from "./helpers";
+import { cleanup, close, createTestUser, db, rejectionMessage, trackWorkspace } from "./helpers";
 
 let userA: string, userB: string, wsA: string, wsB: string;
 
@@ -1345,9 +1356,9 @@ describe("RLS as a signed-in user", () => {
   });
 
   it("cannot create workspaces directly", async () => {
-    await expect(
-      asUser(db, { sub: userA }, (tx) => tx.insert(workspaces).values({ name: "X", createdBy: userA })),
-    ).rejects.toThrow(/row-level security/);
+    expect(
+      await rejectionMessage(asUser(db, { sub: userA }, (tx) => tx.insert(workspaces).values({ name: "X", createdBy: userA }))),
+    ).toMatch(/row-level security/);
   });
 
   it("can never read access codes", async () => {
@@ -1363,9 +1374,11 @@ describe("RLS as a signed-in user", () => {
       tx.update(workspaces).set({ name: "viewer edit" }).where(eq(workspaces.id, wsA)).returning(),
     );
     expect(renamed).toEqual([]);
-    await expect(
-      asUser(db, { sub: userB }, (tx) => tx.insert(workspaceMembers).values({ workspaceId: wsA, userId: userB, role: "admin" })),
-    ).rejects.toThrow(/row-level security|duplicate key/);
+    expect(
+      await rejectionMessage(
+        asUser(db, { sub: userB }, (tx) => tx.insert(workspaceMembers).values({ workspaceId: wsA, userId: userB, role: "admin" })),
+      ),
+    ).toMatch(/row-level security|duplicate key/);
   });
 });
 ```
