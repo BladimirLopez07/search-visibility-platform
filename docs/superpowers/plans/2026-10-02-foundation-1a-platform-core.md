@@ -132,7 +132,7 @@ packages:
     "dev": { "cache": false, "persistent": true },
     "lint": {},
     "typecheck": {},
-    "test": { "cache": false }
+    "test": { "cache": false, "passThroughEnv": ["DATABASE_URL"] }
   }
 }
 ```
