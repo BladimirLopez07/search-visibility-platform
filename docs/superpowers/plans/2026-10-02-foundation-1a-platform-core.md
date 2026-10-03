@@ -203,19 +203,19 @@ git commit -m "chore: monorepo scaffold (pnpm, turbo, tsconfig)"
 supabase init
 pnpm db:start
 ```
-Expected: output lists `DB URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres` and API/Studio URLs. (Docker Desktop must be running.)
+Expected: output lists `DB URL: postgresql://postgres:postgres@127.0.0.1:55322/postgres` and API/Studio URLs. (Docker Desktop must be running.)
 
 - [ ] **Step 2: Verify the auth schema exists**
 
 ```bash
-psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -c "select auth.uid();"
+psql "postgresql://postgres:postgres@127.0.0.1:55322/postgres" -c "select auth.uid();"
 ```
 Expected: one row with an empty value (function exists). If `psql` is missing: `brew install libpq && brew link --force libpq`.
 
 - [ ] **Step 3: Create your local env file (git-ignored)**
 
 ```bash
-printf 'DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres\nAPP_STAGE=local\n' > .env.local
+printf 'DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55322/postgres\nAPP_STAGE=local\n' > .env.local
 ```
 
 - [ ] **Step 4: Commit**
@@ -765,7 +765,7 @@ export default defineConfig({
   schema: "./src/schema/index.ts",
   out: "./migrations",
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
+    url: process.env.DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:55322/postgres",
   },
   schemaFilter: ["public"],
   entities: { roles: { provider: "supabase" } },
@@ -860,7 +860,7 @@ grant execute on function app.is_member(uuid), app.has_role(uuid, text[]), app.s
 
 ```bash
 pnpm db:migrate
-psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -c "\df app.*"
+psql "postgresql://postgres:postgres@127.0.0.1:55322/postgres" -c "\df app.*"
 ```
 Expected: three functions listed: `has_role`, `is_member`, `shares_workspace`.
 
@@ -1231,8 +1231,8 @@ console.log(`${email} is now a platform admin.`);
 
 ```bash
 pnpm db:migrate
-DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres pnpm db:seed
-psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -c "select id, rank from plans order by rank;" -c "select tablename, rowsecurity from pg_tables where schemaname='public' order by 1;"
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55322/postgres pnpm db:seed
+psql "postgresql://postgres:postgres@127.0.0.1:55322/postgres" -c "select id, rank from plans order by rank;" -c "select tablename, rowsecurity from pg_tables where schemaname='public' order by 1;"
 ```
 Expected: 4 plans (free 0 … agency 3); every public table shows `rowsecurity = t`.
 
@@ -1260,7 +1260,7 @@ import { createDb } from "../src/client";
 import { accessCodes, workspaces } from "../src/schema";
 
 export const { db, close } = createDb(
-  process.env.DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
+  process.env.DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:55322/postgres",
 );
 
 const createdUsers: string[] = [];
@@ -2194,7 +2194,7 @@ export default defineConfig({
 ```ts
 import { describe, expect, it } from "vitest";
 
-process.env.DATABASE_URL ??= "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+process.env.DATABASE_URL ??= "postgresql://postgres:postgres@127.0.0.1:55322/postgres";
 
 describe("GET /api/health", () => {
   it("reports ok when the database answers", async () => {
@@ -2434,7 +2434,7 @@ pnpm --filter @svp/worker dev
 ```
 Expected: `Worker started`. In another terminal confirm pg-boss created its schema:
 ```bash
-psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -c "\dn"
+psql "postgresql://postgres:postgres@127.0.0.1:55322/postgres" -c "\dn"
 ```
 Expected: a `pgboss` schema is listed. Within 5 minutes the worker logs a `{"job":"heartbeat",...}` line (the cron schedule fires). Stop with Ctrl+C; it exits cleanly.
 
@@ -2465,7 +2465,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     env:
-      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55322/postgres
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -2524,7 +2524,7 @@ AI SEO/AEO/GEO scanning with one-click fixes pushed to WordPress. Docs: `docs/`.
 1. Prerequisites: `docs/SETUP.md` Phase 1 (Node 22, pnpm, Docker Desktop, Supabase CLI).
 2. `pnpm install`
 3. `pnpm db:start` (local Supabase; Docker must be running)
-4. `.env.local` at the repo root: copy `.env.example`, set `DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres`
+4. `.env.local` at the repo root: copy `.env.example`, set `DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55322/postgres`
 5. `pnpm db:migrate && DATABASE_URL=… pnpm db:seed`
 6. `pnpm test`
 7. Web: `cp .env.local apps/web/.env.local && pnpm --filter @svp/web dev` → http://localhost:3000/api/health
