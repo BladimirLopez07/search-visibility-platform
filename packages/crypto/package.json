@@ -1,0 +1,22 @@
+{
+  "name": "@svp/crypto",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "kms:check": "tsx src/scripts/kms-check.ts"
+  },
+  "dependencies": {
+    "@google-cloud/kms": "^6.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.4",
+    "tsx": "^4.23.15",
+    "vitest": "^5.0.3"
+  }
+}
