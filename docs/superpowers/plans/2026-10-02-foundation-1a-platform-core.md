@@ -1031,7 +1031,7 @@ export const plans = pgTable(
   ],
 );
 
-export const accessCodes = pgTable.withRLS(
+export const accessCodes = pgTable(
   "access_codes",
   {
     id: uuid("id").primaryKey().defaultRandom(),
@@ -1048,7 +1048,7 @@ export const accessCodes = pgTable.withRLS(
     createdAt: createdAt(),
   },
   (t) => [check("access_codes_redeemed_le_max", sql`${t.redeemedCount} <= ${t.maxRedemptions}`)],
-);
+).enableRLS(); // no policies: deny-all for anon/authenticated
 
 export const entitlements = pgTable(
   "entitlements",
