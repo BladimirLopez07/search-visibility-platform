@@ -2301,7 +2301,7 @@ Answer: existing Sentry project `web`; **no** to the example page; **no** to ses
 dsn: process.env.SENTRY_DSN ?? process.env.NEXT_PUBLIC_SENTRY_DSN,
 enabled: Boolean(process.env.SENTRY_DSN ?? process.env.NEXT_PUBLIC_SENTRY_DSN),
 environment: process.env.APP_STAGE ?? "local",
-sendDefaultPii: false,
+dataCollection: { ...SENTRY_DATA_COLLECTION, httpBodies: [...SENTRY_DATA_COLLECTION.httpBodies] }, // from @svp/core
 tracesSampleRate: 0.1,
 ```
 (In `instrumentation-client.ts` only `NEXT_PUBLIC_SENTRY_DSN` is available; use `dsn: process.env.NEXT_PUBLIC_SENTRY_DSN` and `enabled: Boolean(process.env.NEXT_PUBLIC_SENTRY_DSN)`.) Remove any hard-coded DSN string the wizard inserted.
@@ -2325,6 +2325,8 @@ git commit -m "chore(web): Sentry, env-driven and PII-off"
 
 ### Task 14: Worker skeleton (pg-boss + Sentry)
 
+> Sentry v11 replaced `sendDefaultPii` with `dataCollection` and collects user info, headers, bodies, AI inputs/outputs, DB values, job args, and stack-frame variables by default. `@svp/core` exports `SENTRY_DATA_COLLECTION` (`packages/core/src/observability.ts`) with all of them off; web and worker both use it.
+
 **Files:**
 - Create: `apps/worker/package.json`, `tsconfig.json`, `src/env.ts`, `src/jobs/heartbeat.ts`, `src/index.ts`
 - Test: `apps/worker/test/heartbeat.test.ts`
@@ -2347,7 +2349,7 @@ git commit -m "chore(web): Sentry, env-driven and PII-off"
 }
 ```
 ```bash
-pnpm --filter @svp/worker add pg-boss @sentry/node
+pnpm --filter @svp/worker add pg-boss @sentry/node @svp/core@workspace:*
 pnpm --filter @svp/worker add -D tsx vitest @types/node
 ```
 `apps/worker/tsconfig.json`:
@@ -2400,6 +2402,7 @@ export function requireEnv(name: string): string {
 `apps/worker/src/index.ts`:
 ```ts
 import * as Sentry from "@sentry/node";
+import { SENTRY_DATA_COLLECTION } from "@svp/core";
 import { PgBoss } from "pg-boss";
 import { requireEnv } from "./env";
 import { HEARTBEAT_QUEUE, heartbeat } from "./jobs/heartbeat";
@@ -2408,7 +2411,7 @@ Sentry.init({
   dsn: process.env.SENTRY_DSN,
   enabled: Boolean(process.env.SENTRY_DSN),
   environment: process.env.APP_STAGE ?? "local",
-  sendDefaultPii: false,
+  dataCollection: { ...SENTRY_DATA_COLLECTION, httpBodies: [...SENTRY_DATA_COLLECTION.httpBodies] },
 });
 
 const boss = new PgBoss(requireEnv("DATABASE_URL"));
