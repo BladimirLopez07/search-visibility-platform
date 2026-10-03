@@ -1641,7 +1641,7 @@ async function newCode(opts: Partial<{ maxRedemptions: number; expiresAt: Date |
   const res = await createAccessCode(
     db,
     { adminUserId: admin, planId: "pro", durationDays: 90, maxRedemptions: opts.maxRedemptions ?? 5, expiresAt: opts.expiresAt ?? null, note: "test" },
-    now,
+    new Date(now.getTime() - 60_000), // created a minute before redemption, so a code can expire in between
   );
   trackCode(res.id);
   return res;
