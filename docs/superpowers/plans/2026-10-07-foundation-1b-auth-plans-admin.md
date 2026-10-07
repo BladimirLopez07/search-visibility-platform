@@ -8,7 +8,7 @@
 
 **Tech Stack:** Next.js 16 (App Router, `proxy.ts`), React 19, Tailwind CSS v4, base-ui (`@base-ui/react`), class-variance-authority, clsx, Sonner, input-otp, Zod 4, `@supabase/ssr` + `@supabase/supabase-js`, Playwright + `@axe-core/playwright`, otpauth (tests only), eslint-plugin-jsx-a11y.
 
-**Owner decisions this plan assumes (confirm before executing):**
+**Owner decisions (confirmed by the owner on 2026-10-07):**
 1. **Passwordless sign-in:** email + 6-digit code, plus Google. No passwords in v1 (no password reset flow to secure, no credential stuffing). REQUIREMENTS task 1 is updated in Task 16.
 2. React Hook Form is **not** installed yet: 1B forms are tiny (one or two fields); server-side Zod validation is the rule. RHF + `@hookform/resolvers` join when forms grow (Business Profile, sub-project 5).
 
@@ -1919,6 +1919,8 @@ Expected: CI green including e2e. If `supabase status -o env` uses different var
 
 ### Task 15: Visual identity pass with Impeccable (Inspection Report, calm finish)
 
+> **STOP — owner model switch:** before starting this task, tell the owner: "Task 15 is next. Please switch to Opus (`/model` → Opus) and reply 'continue'." Wait for the reply; do not start the task on another model.
+
 This is the first surface with real UI, so it establishes the design system.
 
 - [ ] **Step 1:** Invoke `/impeccable` (craft/new-work flow) for the 1B surfaces: `/sign-in`, `/onboarding`, `/app` (0-projects home + app shell), `/app/plans`, `/app/settings/security`, `/admin/codes`. Inputs:
@@ -1974,6 +1976,8 @@ git add docs && git commit -m "docs: ADR-0014 UI stack; passwordless sign-in; se
 ---
 
 ### Task 17: Security review and merge
+
+> **STOP — owner model switch:** before starting this task, tell the owner: "Task 17 is next. Please switch to Opus (`/model` → Opus) and reply 'continue'." Wait for the reply; do not start the task on another model.
 
 - [ ] **Step 1:** Full local run: `pnpm typecheck && pnpm lint && pnpm test && pnpm --filter @svp/web e2e`.
 - [ ] **Step 2:** Run `/security-review` on the branch (auth, sessions, admin authorization, rate limits). Fix confirmed findings with tests.
