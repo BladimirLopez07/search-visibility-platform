@@ -2285,6 +2285,8 @@ git commit -m "feat(web): Next.js app with database health check"
 
 ### Task 13: Sentry for the web app
 
+> As executed (2026-10-06): wizard answers were pnpm, reduce PII yes, tunnel route `/monitoring` yes, tracing yes, example page yes (used to verify both server and browser errors, then deleted), CI/CD no, MCP no. Configs import `SENTRY_DATA_COLLECTION` from `@svp/core/observability` (a runtime-neutral subpath export) because the `@svp/core` barrel pulls in `node:crypto`, which breaks the edge and browser bundles. DSN comes from `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN`; client stage from `NEXT_PUBLIC_APP_STAGE`; `tracesSampleRate: 0.1`.
+
 **Files:**
 - Create/modify: files written by the Sentry wizard in `apps/web` (`instrumentation.ts`, `instrumentation-client.ts`, `sentry.server.config.ts`, `sentry.edge.config.ts`, `next.config.ts`)
 
