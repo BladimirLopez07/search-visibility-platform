@@ -34,7 +34,7 @@ flowchart LR
 | Database access | Drizzle ORM; schema + RLS policies in code; `drizzle-kit generate` + `migrate` | [ADR-0004](adr/0004-drizzle-orm.md) |
 | Background jobs | pg-boss queue in Postgres; separate Node worker | [ADR-0005](adr/0005-pgboss-and-worker.md) |
 | AI | Vercel AI SDK over OpenRouter / Anthropic / OpenAI / Google; Zod structured output; models TBD | [ADR-0006](adr/0006-ai-layer.md) (Proposed) |
-| Secret encryption | Envelope encryption with Google Cloud KMS | [ADR-0007](adr/0007-kms-envelope-encryption.md) |
+| Secret encryption | Envelope encryption with Google Cloud KMS (local stage: env master key) | [ADR-0007](adr/0007-kms-envelope-encryption.md), [ADR-0013](adr/0013-local-master-key-until-kms.md) |
 | Plans and billing | Entitlements + access codes now; Stripe at launch | [ADR-0008](adr/0008-entitlements-and-access-codes.md) |
 | Plugin connection | Redirect authorization (code + state + PKCE) with code fallback; HMAC-signed requests | [ADR-0009](adr/0009-plugin-connection-protocol.md) |
 | Crawler | undici + cheerio + robots-parser + SSRF guard; no headless browser in v1 | [ADR-0010](adr/0010-crawler.md) |
@@ -54,12 +54,13 @@ Most tables carry `workspace_id` (denormalized) so RLS policies stay simple: "me
 - `workspace_members` (workspace_id, user_id, role: owner | admin | editor | viewer)
 - `invitations` (workspace_id, email 🔒, role, token_hash, expires_at, accepted_at)
 - `platform_admins` (user_id) — allowlist for the admin area
+- RLS helper functions in schema `app`: `is_member(ws)`, `has_role(ws, roles[])`, `shares_workspace(user)` (security definer, migration 0000); trigger `app.handle_new_user()` creates a profile for each new auth user
 - `audit_log` (workspace_id nullable, actor_user_id, actor_type: user | system | wordpress | platform_admin, action, target_type, target_id, metadata, ip 🔒, created_at)
 
 **Plans and billing**
 - `plans` (id, name, limits jsonb, features jsonb, is_public, sort)
 - `entitlements` (workspace_id, plan_id, source: code | manual | stripe | trial, starts_at, ends_at, access_code_id, stripe_subscription_id)
-- `access_codes` (id, code_hash, code_prefix, plan_id, duration_days, max_redemptions, redeemed_count, expires_at, revoked_at, note, created_by)
+- `access_codes` (id, code_hash, code_hint, plan_id, duration_days, max_redemptions, redeemed_count, expires_at, revoked_at, note, created_by)
 - `code_redemptions` (access_code_id, workspace_id, user_id, redeemed_at)
 - `addons` (workspace_id, type: seat | project, quantity, source) — schema in v1, used from launch
 
@@ -143,8 +144,6 @@ packages/
   ai/             AI layer: providers, key selection, prompts, cache, metering
   connectors/     connector interface + WordPress client (signing, operations)
   crypto/         KMS envelope encryption, HMAC signing helpers
-  ui/             shared components (after UI library choice)
-  config/         tsconfig, eslint, prettier presets
 plugin/           WordPress plugin (PHP), its own tests and build
 docs/             requirements, architecture, ADRs, security, setup, notes
 ```

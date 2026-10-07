@@ -24,3 +24,6 @@ coverage/
 
 # Third-party design reference screenshots (reference only, not redistributed)
 design-references/
+
+# Turborepo cache
+.turbo/

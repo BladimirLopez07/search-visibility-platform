@@ -1,7 +1,7 @@
 # ADR-0007: Google Cloud KMS envelope encryption for stored secrets
 
 - **Date:** 2026-10-01
-- **Status:** Accepted
+- **Status:** Accepted; amended by [ADR-0013](0013-local-master-key-until-kms.md) (local stage uses an env master key)
 
 ## Context
 We store user AI keys, Google OAuth refresh tokens, and per-environment plugin secrets (REQUIREMENTS: Data). They must be encrypted with a key held outside the database. Owner chose KMS from day one.

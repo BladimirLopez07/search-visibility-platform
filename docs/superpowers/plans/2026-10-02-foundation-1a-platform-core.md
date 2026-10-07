@@ -132,7 +132,7 @@ packages:
     "dev": { "cache": false, "persistent": true },
     "lint": {},
     "typecheck": {},
-    "test": { "cache": false }
+    "test": { "cache": false, "passThroughEnv": ["DATABASE_URL"] }
   }
 }
 ```
@@ -203,19 +203,19 @@ git commit -m "chore: monorepo scaffold (pnpm, turbo, tsconfig)"
 supabase init
 pnpm db:start
 ```
-Expected: output lists `DB URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres` and API/Studio URLs. (Docker Desktop must be running.)
+Expected: output lists `DB URL: postgresql://postgres:postgres@127.0.0.1:55322/postgres` and API/Studio URLs. (Docker Desktop must be running.)
 
 - [ ] **Step 2: Verify the auth schema exists**
 
 ```bash
-psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -c "select auth.uid();"
+psql "postgresql://postgres:postgres@127.0.0.1:55322/postgres" -c "select auth.uid();"
 ```
 Expected: one row with an empty value (function exists). If `psql` is missing: `brew install libpq && brew link --force libpq`.
 
 - [ ] **Step 3: Create your local env file (git-ignored)**
 
 ```bash
-printf 'DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres\nAPP_STAGE=local\n' > .env.local
+printf 'DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55322/postgres\nAPP_STAGE=local\n' > .env.local
 ```
 
 - [ ] **Step 4: Commit**
@@ -765,7 +765,7 @@ export default defineConfig({
   schema: "./src/schema/index.ts",
   out: "./migrations",
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
+    url: process.env.DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:55322/postgres",
   },
   schemaFilter: ["public"],
   entities: { roles: { provider: "supabase" } },
@@ -860,7 +860,7 @@ grant execute on function app.is_member(uuid), app.has_role(uuid, text[]), app.s
 
 ```bash
 pnpm db:migrate
-psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -c "\df app.*"
+psql "postgresql://postgres:postgres@127.0.0.1:55322/postgres" -c "\df app.*"
 ```
 Expected: three functions listed: `has_role`, `is_member`, `shares_workspace`.
 
@@ -1031,7 +1031,7 @@ export const plans = pgTable(
   ],
 );
 
-export const accessCodes = pgTable.withRLS(
+export const accessCodes = pgTable(
   "access_codes",
   {
     id: uuid("id").primaryKey().defaultRandom(),
@@ -1048,7 +1048,7 @@ export const accessCodes = pgTable.withRLS(
     createdAt: createdAt(),
   },
   (t) => [check("access_codes_redeemed_le_max", sql`${t.redeemedCount} <= ${t.maxRedemptions}`)],
-);
+).enableRLS(); // no policies: deny-all for anon/authenticated
 
 export const entitlements = pgTable(
   "entitlements",
@@ -1231,8 +1231,8 @@ console.log(`${email} is now a platform admin.`);
 
 ```bash
 pnpm db:migrate
-DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres pnpm db:seed
-psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -c "select id, rank from plans order by rank;" -c "select tablename, rowsecurity from pg_tables where schemaname='public' order by 1;"
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55322/postgres pnpm db:seed
+psql "postgresql://postgres:postgres@127.0.0.1:55322/postgres" -c "select id, rank from plans order by rank;" -c "select tablename, rowsecurity from pg_tables where schemaname='public' order by 1;"
 ```
 Expected: 4 plans (free 0 … agency 3); every public table shows `rowsecurity = t`.
 
@@ -1260,7 +1260,7 @@ import { createDb } from "../src/client";
 import { accessCodes, workspaces } from "../src/schema";
 
 export const { db, close } = createDb(
-  process.env.DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
+  process.env.DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:55322/postgres",
 );
 
 const createdUsers: string[] = [];
@@ -1286,6 +1286,17 @@ export async function cleanup(): Promise<void> {
   for (const id of createdUsers) await db.execute(sql`delete from auth.users where id = ${id}`);
   createdUsers.length = createdWorkspaces.length = createdCodes.length = 0;
 }
+
+/** Drizzle wraps Postgres errors ("Failed query: …"); the database's own message is in `cause`. */
+export async function rejectionMessage(p: Promise<unknown>): Promise<string> {
+  try {
+    await p;
+  } catch (e) {
+    const err = e as { message: string; cause?: { message?: string } };
+    return err.cause?.message ?? err.message;
+  }
+  throw new Error("expected the promise to reject");
+}
 ```
 
 - [ ] **Step 2: Write the failing test** `packages/db/test/rls.test.ts`
@@ -1296,7 +1307,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { asUser } from "../src/rls";
 import { accessCodes, entitlements, workspaceMembers, workspaces } from "../src/schema";
 import { seedPlans } from "../src/seed";
-import { cleanup, close, createTestUser, db, trackWorkspace } from "./helpers";
+import { cleanup, close, createTestUser, db, rejectionMessage, trackWorkspace } from "./helpers";
 
 let userA: string, userB: string, wsA: string, wsB: string;
 
@@ -1345,9 +1356,9 @@ describe("RLS as a signed-in user", () => {
   });
 
   it("cannot create workspaces directly", async () => {
-    await expect(
-      asUser(db, { sub: userA }, (tx) => tx.insert(workspaces).values({ name: "X", createdBy: userA })),
-    ).rejects.toThrow(/row-level security/);
+    expect(
+      await rejectionMessage(asUser(db, { sub: userA }, (tx) => tx.insert(workspaces).values({ name: "X", createdBy: userA }))),
+    ).toMatch(/row-level security/);
   });
 
   it("can never read access codes", async () => {
@@ -1363,9 +1374,11 @@ describe("RLS as a signed-in user", () => {
       tx.update(workspaces).set({ name: "viewer edit" }).where(eq(workspaces.id, wsA)).returning(),
     );
     expect(renamed).toEqual([]);
-    await expect(
-      asUser(db, { sub: userB }, (tx) => tx.insert(workspaceMembers).values({ workspaceId: wsA, userId: userB, role: "admin" })),
-    ).rejects.toThrow(/row-level security|duplicate key/);
+    expect(
+      await rejectionMessage(
+        asUser(db, { sub: userB }, (tx) => tx.insert(workspaceMembers).values({ workspaceId: wsA, userId: userB, role: "admin" })),
+      ),
+    ).toMatch(/row-level security|duplicate key/);
   });
 });
 ```
@@ -1628,7 +1641,7 @@ async function newCode(opts: Partial<{ maxRedemptions: number; expiresAt: Date |
   const res = await createAccessCode(
     db,
     { adminUserId: admin, planId: "pro", durationDays: 90, maxRedemptions: opts.maxRedemptions ?? 5, expiresAt: opts.expiresAt ?? null, note: "test" },
-    now,
+    new Date(now.getTime() - 60_000), // created a minute before redemption, so a code can expire in between
   );
   trackCode(res.id);
   return res;
@@ -2127,6 +2140,8 @@ pnpm --filter @svp/crypto test && pnpm --filter @svp/crypto typecheck
 ```
 Expected: 5 tests PASS.
 
+> As executed (2026-10-06): Google billing was inactive, so the local stage uses `LOCAL_MASTER_KEY` via `createKeyWrapperFromEnv` (ADR-0013, tests in `packages/crypto/test/from-env.test.ts`); `kms:check` passed with `LocalKeyWrapper`. Real-KMS check moves to the tester stage.
+
 - [ ] **Step 6: Manual KMS check** (owner present; needs SETUP §2 done, values in `.env.local`)
 
 ```bash
@@ -2194,7 +2209,7 @@ export default defineConfig({
 ```ts
 import { describe, expect, it } from "vitest";
 
-process.env.DATABASE_URL ??= "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+process.env.DATABASE_URL ??= "postgresql://postgres:postgres@127.0.0.1:55322/postgres";
 
 describe("GET /api/health", () => {
   it("reports ok when the database answers", async () => {
@@ -2272,6 +2287,8 @@ git commit -m "feat(web): Next.js app with database health check"
 
 ### Task 13: Sentry for the web app
 
+> As executed (2026-10-06): wizard answers were pnpm, reduce PII yes, tunnel route `/monitoring` yes, tracing yes, example page yes (used to verify both server and browser errors, then deleted), CI/CD no, MCP no. Configs import `SENTRY_DATA_COLLECTION` from `@svp/core/observability` (a runtime-neutral subpath export) because the `@svp/core` barrel pulls in `node:crypto`, which breaks the edge and browser bundles. DSN comes from `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN`; client stage from `NEXT_PUBLIC_APP_STAGE`; `tracesSampleRate: 0.1`.
+
 **Files:**
 - Create/modify: files written by the Sentry wizard in `apps/web` (`instrumentation.ts`, `instrumentation-client.ts`, `sentry.server.config.ts`, `sentry.edge.config.ts`, `next.config.ts`)
 
@@ -2288,7 +2305,7 @@ Answer: existing Sentry project `web`; **no** to the example page; **no** to ses
 dsn: process.env.SENTRY_DSN ?? process.env.NEXT_PUBLIC_SENTRY_DSN,
 enabled: Boolean(process.env.SENTRY_DSN ?? process.env.NEXT_PUBLIC_SENTRY_DSN),
 environment: process.env.APP_STAGE ?? "local",
-sendDefaultPii: false,
+dataCollection: { ...SENTRY_DATA_COLLECTION, httpBodies: [...SENTRY_DATA_COLLECTION.httpBodies] }, // from @svp/core
 tracesSampleRate: 0.1,
 ```
 (In `instrumentation-client.ts` only `NEXT_PUBLIC_SENTRY_DSN` is available; use `dsn: process.env.NEXT_PUBLIC_SENTRY_DSN` and `enabled: Boolean(process.env.NEXT_PUBLIC_SENTRY_DSN)`.) Remove any hard-coded DSN string the wizard inserted.
@@ -2312,6 +2329,8 @@ git commit -m "chore(web): Sentry, env-driven and PII-off"
 
 ### Task 14: Worker skeleton (pg-boss + Sentry)
 
+> Sentry v11 replaced `sendDefaultPii` with `dataCollection` and collects user info, headers, bodies, AI inputs/outputs, DB values, job args, and stack-frame variables by default. `@svp/core` exports `SENTRY_DATA_COLLECTION` (`packages/core/src/observability.ts`) with all of them off; web and worker both use it.
+
 **Files:**
 - Create: `apps/worker/package.json`, `tsconfig.json`, `src/env.ts`, `src/jobs/heartbeat.ts`, `src/index.ts`
 - Test: `apps/worker/test/heartbeat.test.ts`
@@ -2334,7 +2353,7 @@ git commit -m "chore(web): Sentry, env-driven and PII-off"
 }
 ```
 ```bash
-pnpm --filter @svp/worker add pg-boss @sentry/node
+pnpm --filter @svp/worker add pg-boss @sentry/node @svp/core@workspace:*
 pnpm --filter @svp/worker add -D tsx vitest @types/node
 ```
 `apps/worker/tsconfig.json`:
@@ -2387,6 +2406,7 @@ export function requireEnv(name: string): string {
 `apps/worker/src/index.ts`:
 ```ts
 import * as Sentry from "@sentry/node";
+import { SENTRY_DATA_COLLECTION } from "@svp/core";
 import { PgBoss } from "pg-boss";
 import { requireEnv } from "./env";
 import { HEARTBEAT_QUEUE, heartbeat } from "./jobs/heartbeat";
@@ -2395,7 +2415,7 @@ Sentry.init({
   dsn: process.env.SENTRY_DSN,
   enabled: Boolean(process.env.SENTRY_DSN),
   environment: process.env.APP_STAGE ?? "local",
-  sendDefaultPii: false,
+  dataCollection: { ...SENTRY_DATA_COLLECTION, httpBodies: [...SENTRY_DATA_COLLECTION.httpBodies] },
 });
 
 const boss = new PgBoss(requireEnv("DATABASE_URL"));
@@ -2434,7 +2454,7 @@ pnpm --filter @svp/worker dev
 ```
 Expected: `Worker started`. In another terminal confirm pg-boss created its schema:
 ```bash
-psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -c "\dn"
+psql "postgresql://postgres:postgres@127.0.0.1:55322/postgres" -c "\dn"
 ```
 Expected: a `pgboss` schema is listed. Within 5 minutes the worker logs a `{"job":"heartbeat",...}` line (the cron schedule fires). Stop with Ctrl+C; it exits cleanly.
 
@@ -2465,7 +2485,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     env:
-      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55322/postgres
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -2524,7 +2544,7 @@ AI SEO/AEO/GEO scanning with one-click fixes pushed to WordPress. Docs: `docs/`.
 1. Prerequisites: `docs/SETUP.md` Phase 1 (Node 22, pnpm, Docker Desktop, Supabase CLI).
 2. `pnpm install`
 3. `pnpm db:start` (local Supabase; Docker must be running)
-4. `.env.local` at the repo root: copy `.env.example`, set `DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres`
+4. `.env.local` at the repo root: copy `.env.example`, set `DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55322/postgres`
 5. `pnpm db:migrate && DATABASE_URL=… pnpm db:seed`
 6. `pnpm test`
 7. Web: `cp .env.local apps/web/.env.local && pnpm --filter @svp/web dev` → http://localhost:3000/api/health
