@@ -2,7 +2,7 @@
 import { OTPInput, REGEXP_ONLY_DIGITS } from "input-otp";
 import { cn } from "@/lib/cn";
 
-export function CodeInput({ name, label, autoFocus }: { name: string; label: string; autoFocus?: boolean }) {
+export function CodeInput({ name, label, focusOnMount }: { name: string; label: string; focusOnMount?: boolean }) {
   return (
     <OTPInput
       name={name}
@@ -10,7 +10,7 @@ export function CodeInput({ name, label, autoFocus }: { name: string; label: str
       pattern={REGEXP_ONLY_DIGITS}
       // Focus moves here only after the person asks for a code, so it is expected, not a surprise.
       // eslint-disable-next-line jsx-a11y/no-autofocus
-      autoFocus={autoFocus}
+      autoFocus={focusOnMount}
       aria-label={label}
       containerClassName="flex gap-2"
       render={({ slots }) => (
