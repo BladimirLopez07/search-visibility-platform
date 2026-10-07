@@ -2,11 +2,11 @@ import { getWorkspacePlan } from "@svp/db";
 import Link from "next/link";
 import { getDb } from "@/server/db";
 import { requireSession } from "@/server/session";
-import { getCurrentWorkspace } from "@/server/workspace";
+import { requireWorkspace } from "@/server/workspace";
 
 export default async function AppHome() {
   const session = await requireSession();
-  const workspace = (await getCurrentWorkspace(session))!;
+  const workspace = await requireWorkspace(session);
   const plan = await getWorkspacePlan(getDb(), workspace.id);
   return (
     <section className="flex flex-col gap-6">

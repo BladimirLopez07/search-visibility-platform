@@ -2,12 +2,12 @@ import { asUser, getWorkspacePlan, schema } from "@svp/db";
 import { asc, eq } from "drizzle-orm";
 import { getDb } from "@/server/db";
 import { requireSession } from "@/server/session";
-import { getCurrentWorkspace } from "@/server/workspace";
+import { requireWorkspace } from "@/server/workspace";
 import { RedeemForm } from "./redeem-form";
 
 export default async function PlansPage() {
   const session = await requireSession();
-  const workspace = (await getCurrentWorkspace(session))!;
+  const workspace = await requireWorkspace(session);
   const [plans, current] = await Promise.all([
     asUser(getDb(), { sub: session.userId }, (tx) =>
       tx.select().from(schema.plans).where(eq(schema.plans.isPublic, true)).orderBy(asc(schema.plans.rank)),

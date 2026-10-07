@@ -22,6 +22,14 @@
       "passThroughEnv": [
         "DATABASE_URL"
       ]
+    },
+    "e2e": {
+      "cache": false,
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "NEXT_PUBLIC_*",
+        "CI"
+      ]
     }
   }
 }

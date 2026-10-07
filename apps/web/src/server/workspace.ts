@@ -1,5 +1,6 @@
 import { asUser, schema } from "@svp/db";
 import { asc, eq } from "drizzle-orm";
+import { redirect } from "next/navigation";
 import { cache } from "react";
 import { getDb } from "./db";
 import type { Session } from "./session";
@@ -19,3 +20,10 @@ export const getCurrentWorkspace = cache(async (session: Session): Promise<Curre
   );
   return rows[0] ?? null;
 });
+
+/** For pages: Next renders a page in parallel with its layout, so the layout's guard is not enough on its own. */
+export async function requireWorkspace(session: Session): Promise<CurrentWorkspace> {
+  const workspace = await getCurrentWorkspace(session);
+  if (!workspace) redirect("/onboarding");
+  return workspace;
+}
