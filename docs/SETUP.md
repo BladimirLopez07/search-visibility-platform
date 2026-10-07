@@ -21,7 +21,7 @@ Secrets go into `.env.local` (local, git-ignored) or the host's environment sett
 - [x] Google Cloud account (personal) and project `svp-nonprod` (local + staging). Production gets `svp-prod` under the company account at launch.
 - [ ] Billing active on `svp-nonprod`. As of 2026-10-06 the account required a $30 prepayment and showed as inactive; check **Billing → Account management**.
 - [x] **Local encryption key instead of KMS for now:** `LOCAL_MASTER_KEY` in `.env.local` (generate with `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`). Only works with `APP_STAGE=local`.
-- [ ] **Later (before the tester stage, needs active billing):** enable the **Cloud KMS API**, key ring `svp`, keys `secrets-local` / `secrets-staging` (90-day rotation), service accounts `app-kms-local` / `app-kms-staging` with only **Cloud KMS CryptoKey Encrypter/Decrypter** on their key, JSON key outside the repo → `GOOGLE_APPLICATION_CREDENTIALS` + `KMS_KEY_NAME`. Then `pnpm --filter @svp/crypto kms:check` should print `GcpKmsKeyWrapper`.
+- [ ] **Before inviting outside testers (hard gate; needs active billing; see NOTES.md "Encryption keys by stage"):** enable the **Cloud KMS API**, key ring `svp`, keys `secrets-local` / `secrets-staging` (90-day rotation), service accounts `app-kms-local` / `app-kms-staging` with only **Cloud KMS CryptoKey Encrypter/Decrypter** on their key, JSON key outside the repo → `GOOGLE_APPLICATION_CREDENTIALS` + `KMS_KEY_NAME`. Then `pnpm --filter @svp/crypto kms:check` should print `GcpKmsKeyWrapper`.
 - [ ] **When the scanner is built (sub-project 2):** enable the **PageSpeed Insights API**; create an **API key** restricted to that API → `PAGESPEED_API_KEY` (no billing needed).
 
 ### 3. Supabase
