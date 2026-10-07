@@ -51,12 +51,13 @@ Secrets go into `.env.local` (local, git-ignored) or the host's environment sett
 
 ### 8. Supabase cloud project "staging"
 - [ ] Create project (region near your testers). Save URL, anon key, service-role key, and database connection strings into Vercel/Railway settings (never in code).
-- [ ] Auth: enable email (magic link + password) and Google; set site URL and redirect URLs; set custom SMTP (Resend, below).
+- [ ] Auth: enable email (6-digit code, passwordless; magic-link template shows `{{ .Token }}` as in `supabase/templates/magic_link.html`) and Google; set site URL and redirect URLs; set custom SMTP (Resend, below).
 
 ### 9. Google OAuth (Google login + Search Console)
 - [ ] In `svp-nonprod`: OAuth consent screen (app name, support email, privacy policy URL, scopes incl. Search Console read-only).
 - [ ] OAuth client (web) with redirect URIs for Supabase Auth and the app's Search Console callback.
 - [ ] Add testers as test users while the consent screen is in "testing" mode (up to 100). Testers will see your personal Gmail as the support email; fine for a private test group.
+- [ ] Google sign-in: put the OAuth client ID and secret into Supabase Auth (Providers → Google; locally `[auth.external.google]` in `supabase/config.toml` via env vars), then set `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=true` so the app shows "Continue with Google".
 
 ### 10. Vercel
 - [ ] Create account, import the GitHub repo, set the root to `apps/web`.

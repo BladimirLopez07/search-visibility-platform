@@ -20,9 +20,9 @@ Every account is a **workspace** (a company or agency). Roles are checked on the
 
 ### 1. Sign up and create a workspace
 - **Who:** anyone
-- **Flow:** sign up (email magic link, email + password, or Google) → workspace created on the Free plan → add first site → pricing page → choose a tier → **redeem an access code** (testing phase) or pay via Stripe Checkout (from launch).
+- **Flow:** sign up / sign in with an emailed 6-digit code (passwordless) or Google → workspace created on the Free plan → add first site → pricing page → choose a tier → **redeem an access code** (testing phase) or pay via Stripe Checkout (from launch).
 - **Acceptance criteria:**
-  - [ ] Sign-up, login, password reset, and MFA work through a proven auth provider (Supabase Auth).
+  - [ ] Sign-in, sign-out, and MFA (authenticator app) work through Supabase Auth; sessions in httpOnly cookies; code sending and verification are rate-limited.
   - [ ] A new workspace starts on Free with Free limits enforced on the server.
   - [ ] Redeeming a valid access code activates its plan immediately; the pricing page, limits, locked features, and upgrade prompts behave exactly as they will with paid plans.
   - [ ] From launch: upgrading through Stripe Checkout unlocks the plan's limits within a minute of the webhook.
