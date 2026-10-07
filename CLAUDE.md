@@ -48,3 +48,6 @@ Use Superpowers for substantial work, not for small fixes, copy changes, or sing
 
 ## Notes
 - `docs/NOTES.md`: the owner's notes (to revisit, research, ideas for later). When the owner says "add a note", put it there, not in REQUIREMENTS.md. Check it before designing the related feature.
+
+## Commits and pull requests
+- No AI watermark or attribution of any kind in commit messages, PR titles, or PR descriptions (no `Co-Authored-By: Claude`, no "Generated with Claude Code").
