@@ -7,7 +7,11 @@ Owner's running notes: things to revisit, research, and ideas. Not requirements:
 
 - **Post type selection** (2026-10-01): let the user check or uncheck which post types (pages, blog posts, products, custom post types) are scanned and scored, per project, and suggest which ones are worth improving. Decide whether it goes into v1 after the post-type research below.
 
-- **Switch local encryption to Google KMS** (2026-10-06): local uses `LOCAL_MASTER_KEY` (ADR-0013) because the Google billing account was inactive after the $30 prepayment. Set up KMS (SETUP.md §2) once billing is active, and in any case before the tester stage.
+- **Encryption keys by stage (owner decision, 2026-10-06):**
+  - **Local:** `LOCAL_MASTER_KEY` (ADR-0013), as now.
+  - **Staging while only the owner's personal WordPress site is connected** (a test site with no real data): the same env master key may be set in Vercel/Railway settings. This needs a short ADR amending ADR-0013 and a one-line change in `createKeyWrapperFromEnv` (allow `APP_STAGE=staging`) when staging is first deployed.
+  - **Hard gate: before inviting any outside tester, staging must use Google Cloud KMS** (SETUP.md §2). Production always uses KMS.
+  - Not Supabase Vault: it decrypts inside the database, so a database leak would expose the secrets.
 
 - **Owner role protection (security review, 2026-10-06), required in Plan 1B:** RLS lets workspace Admins insert/update `workspace_members` and `invitations` with any role, so at the database level an Admin could make themselves Owner or remove the Owner. Before the members/invites UI ships: only Owners may grant or remove `owner` (policy or trigger), matching server-side checks, and tests.
 
