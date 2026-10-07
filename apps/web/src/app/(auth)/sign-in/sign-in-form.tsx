@@ -14,33 +14,40 @@ export function SignInForm({ next, googleEnabled }: { next: string; googleEnable
 
   if (onCodeStep && email) {
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-5">
         <FormMessage tone="info">{sendState.info}</FormMessage>
-        <form action={verifyAction} className="flex flex-col gap-4">
+        <form action={verifyAction} className="flex flex-col gap-5">
           <input type="hidden" name="email" value={email} />
           <input type="hidden" name="next" value={next} />
-          <CodeInput name="token" label="6-digit sign-in code" focusOnMount />
+          <div className="flex flex-col gap-2">
+            <span aria-hidden className="text-[13px] font-medium">Sign-in code</span>
+            <CodeInput name="token" label="6-digit sign-in code" focusOnMount />
+          </div>
           <FormMessage>{verifyState.error}</FormMessage>
-          <Button type="submit" disabled={verifying}>{verifying ? "Checking…" : "Sign in"}</Button>
+          <Button type="submit" size="lg" disabled={verifying} className="w-full">{verifying ? "Checking…" : "Sign in"}</Button>
         </form>
-        <form action={sendAction}>
+        <form action={sendAction} className="flex items-center justify-between gap-3 border-t border-rule pt-4 text-sm text-muted">
           <input type="hidden" name="email" value={email} />
-          <Button type="submit" intent="ghost" size="sm" disabled={sending}>Send a new code</Button>
+          <span>Didn&apos;t get it?</span>
+          <Button type="submit" intent="ghost" size="sm" disabled={sending} className="text-accent hover:text-accent-hover">Send a new code</Button>
         </form>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <form action={sendAction} className="flex flex-col gap-4">
-        <Field id="email" name="email" type="email" label="Work email" autoComplete="email" required defaultValue={email} error={sendState.error} />
-        <Button type="submit" disabled={sending}>{sending ? "Sending…" : "Email me a code"}</Button>
+        <Field id="email" name="email" type="email" label="Work email" placeholder="you@agency.com" autoComplete="email" required defaultValue={email} error={sendState.error} />
+        <Button type="submit" size="lg" disabled={sending} className="w-full">{sending ? "Sending…" : "Email me a code"}</Button>
       </form>
       {googleEnabled && (
-        <form action={signInWithGoogle}>
+        <form action={signInWithGoogle} className="flex flex-col gap-4">
+          <div className="flex items-center gap-3 text-xs text-muted" aria-hidden>
+            <span className="h-px flex-1 bg-rule" />or<span className="h-px flex-1 bg-rule" />
+          </div>
           <input type="hidden" name="next" value={next} />
-          <Button type="submit" intent="secondary" className="w-full">Continue with Google</Button>
+          <Button type="submit" intent="secondary" size="lg" className="w-full">Continue with Google</Button>
         </form>
       )}
     </div>

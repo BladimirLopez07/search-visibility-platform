@@ -11,11 +11,11 @@ export function RedeemForm() {
     if (state.status === "ok" && state.message) toast.success(state.message);
   }, [state]);
   return (
-    <form action={action} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+    <form action={action} className="flex flex-col gap-3 sm:flex-row sm:items-start">
       <div className="flex-1">
-        <Field id="code" name="code" label="Access code" placeholder="SVP-XXXX-XXXX-…" autoComplete="off" spellCheck={false} required error={state.status === "error" ? state.message : undefined} />
+        <Field id="code" name="code" label="Access code" placeholder="SVP-XXXX-XXXX-…" autoComplete="off" spellCheck={false} required className="font-mono uppercase placeholder:font-sans placeholder:normal-case" error={state.status === "error" ? state.message : undefined} />
       </div>
-      <Button type="submit" disabled={pending}>{pending ? "Applying…" : "Apply code"}</Button>
+      <Button type="submit" disabled={pending} className="sm:mt-[26px]">{pending ? "Applying…" : "Apply code"}</Button>
     </form>
   );
 }

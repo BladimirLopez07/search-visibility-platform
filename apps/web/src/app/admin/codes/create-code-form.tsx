@@ -1,10 +1,12 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
+import { Copy } from "lucide-react";
 import { useActionState, useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Field, inputClass } from "@/components/ui/field";
 import { FormMessage } from "@/components/ui/form-message";
+import { cn } from "@/lib/cn";
 import { createCodeAction, type CreateCodeState } from "./actions";
 
 export function CreateCodeForm() {
@@ -24,10 +26,10 @@ export function CreateCodeForm() {
 
   return (
     <>
-      <form action={action} className="grid gap-4 sm:grid-cols-2">
+      <form action={action} className="grid gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="planId" className="text-sm font-medium">Plan</label>
-          <select id="planId" name="planId" defaultValue="pro" className="h-10 rounded-md border border-rule bg-surface px-3 text-sm">
+          <label htmlFor="planId" className="text-[13px] font-medium">Plan</label>
+          <select id="planId" name="planId" defaultValue="pro" className={inputClass}>
             <option value="starter">Starter</option>
             <option value="pro">Pro</option>
             <option value="agency">Agency</option>
@@ -36,10 +38,10 @@ export function CreateCodeForm() {
         <Field id="durationDays" name="durationDays" type="number" label="Duration (days)" defaultValue={90} min={1} max={3650} required />
         <Field id="maxRedemptions" name="maxRedemptions" type="number" label="Max redemptions" defaultValue={1} min={1} max={10000} required />
         <Field id="expiresOn" name="expiresOn" type="date" label="Code expires on (optional)" />
-        <div className="sm:col-span-2">
-          <Field id="note" name="note" label="Note (who it's for)" maxLength={200} />
+        <div className="sm:col-span-2 lg:col-span-4">
+          <Field id="note" name="note" label="Note (who it's for)" placeholder="e.g. Jordan at Northwind, beta round 1" maxLength={200} />
         </div>
-        <div className="flex items-center gap-3 sm:col-span-2">
+        <div className="flex flex-wrap items-center gap-3 border-t border-rule pt-4 sm:col-span-2 lg:col-span-4">
           <Button type="submit" disabled={pending}>{pending ? "Creating…" : "Create code"}</Button>
           <FormMessage>{state.status === "error" ? state.message : undefined}</FormMessage>
         </div>
@@ -47,14 +49,18 @@ export function CreateCodeForm() {
 
       <Dialog.Root open={open} onOpenChange={(next) => { if (!next) setDismissed(state.code ?? null); }}>
         <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 bg-ink/40" />
-          <Dialog.Popup className="fixed top-1/2 left-1/2 flex w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-lg bg-surface p-6 shadow-lg">
-            <Dialog.Title className="text-lg font-semibold">Access code created</Dialog.Title>
-            <Dialog.Description className="text-sm text-muted">Copy it now. For security, it won&apos;t be shown again.</Dialog.Description>
-            <code data-testid="new-code" className="rounded-md bg-ground p-3 text-center font-mono text-sm break-all select-all">{state.code}</code>
-            <div className="flex justify-end gap-2">
-              <Button intent="secondary" onClick={copy}>Copy</Button>
-              <Dialog.Close className="h-10 rounded-md bg-accent px-4 text-sm font-medium text-accent-ink">Done</Dialog.Close>
+          <Dialog.Backdrop className="fixed inset-0 bg-ink/30 transition-opacity duration-200 ease-[var(--ease-out-expo)] data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
+          <Dialog.Popup className="fixed top-1/2 left-1/2 flex w-[min(30rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col rounded-md border border-rule bg-surface shadow-[0_12px_40px_-12px_oklch(0.235_0.02_255/0.35)] transition-[opacity,transform] duration-200 ease-[var(--ease-out-expo)] data-[ending-style]:opacity-0 data-[starting-style]:translate-y-[calc(-50%+6px)] data-[starting-style]:opacity-0">
+            <div className="flex flex-col gap-1.5 border-b border-rule px-6 pt-6 pb-4">
+              <Dialog.Title className="text-lg font-semibold">Access code created</Dialog.Title>
+              <Dialog.Description className="text-sm text-muted">Copy it now. For security, it won&apos;t be shown again.</Dialog.Description>
+            </div>
+            <div className="px-6 py-5">
+              <code data-testid="new-code" className="block rounded-md border border-dashed border-rule-strong bg-sunken px-3 py-4 text-center font-mono text-[13px] font-medium break-words select-all sm:text-[15px] sm:tracking-wide">{state.code}</code>
+            </div>
+            <div className="flex justify-end gap-2 border-t border-rule px-6 py-4">
+              <Button intent="secondary" onClick={copy}><Copy aria-hidden className="size-4" strokeWidth={1.75} />Copy</Button>
+              <Dialog.Close className={cn(buttonVariants())}>Done</Dialog.Close>
             </div>
           </Dialog.Popup>
         </Dialog.Portal>

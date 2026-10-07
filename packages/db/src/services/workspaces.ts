@@ -32,6 +32,20 @@ export async function getMemberRole(db: DbOrTx, workspaceId: string, userId: str
   return row && isRole(row.role) ? row.role : null;
 }
 
+/** The active plan plus when it ends (null = no end) and where it came from (null on Free). */
+export async function getWorkspacePlanStatus(db: DbOrTx, workspaceId: string, now: Date = new Date()) {
+  const ents = await db
+    .select({ planId: entitlements.planId, startsAt: entitlements.startsAt, endsAt: entitlements.endsAt, source: entitlements.source })
+    .from(entitlements)
+    .where(eq(entitlements.workspaceId, workspaceId));
+  const plan = await getWorkspacePlan(db, workspaceId, now);
+  const granting = ents.filter((e) => e.planId === plan.id && e.startsAt <= now && (e.endsAt === null || e.endsAt > now));
+  if (granting.length === 0) return { plan, endsAt: null, source: null };
+  const open = granting.find((e) => e.endsAt === null);
+  const last = open ?? granting.reduce((a, b) => (b.endsAt! > a.endsAt! ? b : a));
+  return { plan, endsAt: last.endsAt, source: last.source };
+}
+
 export async function getWorkspacePlan(db: DbOrTx, workspaceId: string, now: Date = new Date()) {
   const ents = await db
     .select({ planId: entitlements.planId, startsAt: entitlements.startsAt, endsAt: entitlements.endsAt })

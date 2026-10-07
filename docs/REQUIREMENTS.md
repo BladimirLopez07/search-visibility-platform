@@ -151,7 +151,7 @@ Starting plan shape (placeholders to tune):
 - **Who:** platform admins only (the owner), listed in a server-side allowlist table; not a workspace role.
 - **Flow:** separate admin area in the web app.
 - **Acceptance criteria:**
-  - [ ] Create access codes (plan, duration, max redemptions, expiry, note); the full code is shown once; list, see redemptions, revoke.
+  - [ ] Create access codes (plan, duration, max redemptions, expiry, note); the full code is shown once; list (filter by status, row count shown), see redemptions, revoke (with a confirmation step).
   - [ ] See workspaces, their plan/entitlement, sites, and usage (scans, AI credits); grant or end a manual entitlement.
   - [ ] Every admin action is written to the audit log; admin routes check the allowlist on the server.
 

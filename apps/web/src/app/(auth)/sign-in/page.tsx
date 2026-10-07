@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { EntrySheet } from "@/components/shell/entry-sheet";
 import { safeNext } from "@/lib/safe-next";
 import { googleAuthEnabled } from "@/server/env";
 import { getSession } from "@/server/session";
@@ -9,10 +10,12 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
   const next = safeNext(typeof params.next === "string" ? params.next : undefined);
   if (await getSession()) redirect(next);
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 px-4">
-      <h1 className="text-2xl font-semibold">Sign in</h1>
-      <p className="text-sm text-muted">New here? Signing in creates your account.</p>
+    <EntrySheet
+      title="Sign in"
+      lede="New here? Signing in creates your account."
+      footnote="No password needed. We email you a 6-digit code that expires after 10 minutes."
+    >
       <SignInForm next={next} googleEnabled={googleAuthEnabled()} />
-    </main>
+    </EntrySheet>
   );
 }

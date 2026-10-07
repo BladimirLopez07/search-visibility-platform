@@ -20,7 +20,7 @@ test("sign in, create workspace, redeem a code", async ({ page }) => {
   await expectNoA11yViolations(page);
   await page.getByLabel("Access code", { exact: true }).fill(seedAccessCode());
   await page.getByRole("button", { name: "Apply code" }).click();
-  await expect(page.getByText(/Code applied: pro plan active until/)).toBeVisible();
+  await expect(page.getByText(/Code applied: Pro plan active until/)).toBeVisible();
   await expect(page.getByText("Current plan: Pro")).toBeVisible();
 });
 

@@ -1,2 +1,5 @@
 import { clsx, type ClassValue } from "clsx";
-export const cn = (...inputs: ClassValue[]) => clsx(inputs);
+import { twMerge } from "tailwind-merge";
+
+/** Later classes win over conflicting earlier ones (e.g. a ghost button's text color override). */
+export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));

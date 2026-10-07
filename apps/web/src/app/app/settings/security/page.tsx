@@ -1,3 +1,5 @@
+import { PageHeader, Sheet } from "@/components/ui/sheet";
+import { StatusTag } from "@/components/ui/status-tag";
 import { safeNext } from "@/lib/safe-next";
 import { requireSession } from "@/server/session";
 import { createSupabaseServerClient } from "@/server/supabase";
@@ -11,12 +13,16 @@ export default async function SecurityPage({ searchParams }: PageProps<"/app/set
   const { data } = await supabase.auth.mfa.listFactors();
   const hasFactor = (data?.totp?.length ?? 0) > 0;
   return (
-    <section className="flex max-w-lg flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Security</h1>
-      <div className="rounded-lg border border-rule bg-surface p-6">
-        <h2 className="mb-3 font-semibold">Two-step verification</h2>
+    <>
+      <PageHeader title="Security">Signed in as <span className="font-medium text-ink">{session.email ?? "unknown"}</span></PageHeader>
+      <Sheet
+        title="Two-step verification"
+        titleId="mfa-heading"
+        className="max-w-[720px]"
+        aside={hasFactor ? <StatusTag tone="pass">On</StatusTag> : <StatusTag tone="neutral">Off</StatusTag>}
+      >
         <MfaPanel hasFactor={hasFactor} aal={session.aal} next={next} />
-      </div>
-    </section>
+      </Sheet>
+    </>
   );
 }

@@ -3,16 +3,16 @@ import type { ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap transition-[background-color,border-color,color] duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-55",
   {
     variants: {
       intent: {
-        primary: "bg-accent text-accent-ink hover:brightness-110",
-        secondary: "border border-rule bg-surface text-ink hover:bg-ground",
-        danger: "bg-fail text-white hover:brightness-110",
-        ghost: "text-ink hover:bg-ground",
+        primary: "bg-accent text-accent-ink hover:bg-accent-hover",
+        secondary: "border border-rule-strong bg-surface text-ink hover:border-ink/40 hover:bg-sunken",
+        danger: "bg-fail text-white hover:brightness-95",
+        ghost: "text-ink hover:bg-sunken",
       },
-      size: { sm: "h-8 px-3 text-sm", md: "h-10 px-4 text-sm", lg: "h-11 px-5 text-base" },
+      size: { sm: "h-8 px-3 text-[13px]", md: "h-10 px-4 text-sm", lg: "h-12 px-5 text-[15px]" },
     },
     defaultVariants: { intent: "primary", size: "md" },
   },

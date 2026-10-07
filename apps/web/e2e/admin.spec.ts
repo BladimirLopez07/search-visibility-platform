@@ -27,5 +27,7 @@ test("platform admin sets up MFA, creates and revokes a code", async ({ page }) 
   const row = page.getByRole("row", { name: note });
   await expect(row.getByText("Active")).toBeVisible();
   await row.getByRole("button", { name: /Revoke/ }).click();
+  await expectNoA11yViolations(page);
+  await page.getByRole("alertdialog").getByRole("button", { name: "Revoke code" }).click();
   await expect(page.getByRole("row", { name: note }).getByText("Revoked")).toBeVisible();
 });

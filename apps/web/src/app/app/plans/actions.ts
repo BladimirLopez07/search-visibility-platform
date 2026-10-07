@@ -6,6 +6,7 @@ import { z } from "zod";
 import { getDb } from "@/server/db";
 import { requireSession } from "@/server/session";
 import { getCurrentWorkspace } from "@/server/workspace";
+import { capitalize, formatDate } from "@/lib/format";
 import { redeemErrorMessage } from "./messages";
 
 export type RedeemState = { status: "idle" | "ok" | "error"; message?: string };
@@ -24,7 +25,7 @@ export async function redeemCodeAction(_prev: RedeemState, formData: FormData): 
   try {
     const res = await redeemAccessCode(getDb(), { userId: session.userId, workspaceId: workspace.id, code: parsed.data });
     revalidatePath("/app", "layout");
-    return { status: "ok", message: `Code applied: ${res.planId} plan active until ${res.endsAt.toLocaleDateString("en-US", { dateStyle: "medium" })}.` };
+    return { status: "ok", message: `Code applied: ${capitalize(res.planId)} plan active until ${formatDate(res.endsAt)}.` };
   } catch (e) {
     if (e instanceof DomainError) return { status: "error", message: redeemErrorMessage(e.code) };
     throw e;
