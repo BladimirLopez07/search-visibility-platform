@@ -2,6 +2,8 @@
 
 AI SEO/AEO/GEO scanning with one-click fixes pushed to WordPress. Docs: `docs/` (start with `REQUIREMENTS.md` and `ARCHITECTURE.md`).
 
+Built with AI-assisted development (Claude Code). Requirements, architecture decisions (`docs/adr/`), security model (`docs/SECURITY.md`), and implementation plans (`docs/superpowers/`) are written and reviewed as part of the work.
+
 ## Local development
 1. Prerequisites: `docs/SETUP.md` Phase 1 (Node 22 via `nvm use`, pnpm via corepack, Docker Desktop, Supabase CLI).
 2. `pnpm install`
