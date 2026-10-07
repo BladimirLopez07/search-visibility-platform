@@ -34,7 +34,7 @@ flowchart LR
 | Database access | Drizzle ORM; schema + RLS policies in code; `drizzle-kit generate` + `migrate` | [ADR-0004](adr/0004-drizzle-orm.md) |
 | Background jobs | pg-boss queue in Postgres; separate Node worker | [ADR-0005](adr/0005-pgboss-and-worker.md) |
 | AI | Vercel AI SDK over OpenRouter / Anthropic / OpenAI / Google; Zod structured output; models TBD | [ADR-0006](adr/0006-ai-layer.md) (Proposed) |
-| Secret encryption | Envelope encryption with Google Cloud KMS | [ADR-0007](adr/0007-kms-envelope-encryption.md) |
+| Secret encryption | Envelope encryption with Google Cloud KMS (local stage: env master key) | [ADR-0007](adr/0007-kms-envelope-encryption.md), [ADR-0013](adr/0013-local-master-key-until-kms.md) |
 | Plans and billing | Entitlements + access codes now; Stripe at launch | [ADR-0008](adr/0008-entitlements-and-access-codes.md) |
 | Plugin connection | Redirect authorization (code + state + PKCE) with code fallback; HMAC-signed requests | [ADR-0009](adr/0009-plugin-connection-protocol.md) |
 | Crawler | undici + cheerio + robots-parser + SSRF guard; no headless browser in v1 | [ADR-0010](adr/0010-crawler.md) |

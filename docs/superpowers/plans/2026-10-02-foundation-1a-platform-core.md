@@ -2140,6 +2140,8 @@ pnpm --filter @svp/crypto test && pnpm --filter @svp/crypto typecheck
 ```
 Expected: 5 tests PASS.
 
+> As executed (2026-10-06): Google billing was inactive, so the local stage uses `LOCAL_MASTER_KEY` via `createKeyWrapperFromEnv` (ADR-0013, tests in `packages/crypto/test/from-env.test.ts`); `kms:check` passed with `LocalKeyWrapper`. Real-KMS check moves to the tester stage.
+
 - [ ] **Step 6: Manual KMS check** (owner present; needs SETUP §2 done, values in `.env.local`)
 
 ```bash

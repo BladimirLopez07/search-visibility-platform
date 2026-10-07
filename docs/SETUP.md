@@ -17,14 +17,12 @@ Secrets go into `.env.local` (local, git-ignored) or the host's environment sett
 - [ ] **PHP 8.x + Composer** (`brew install php composer`): for plugin tests.
 - [ ] GitHub repo: done (`BladimirLopez07/search-visibility-platform`, private, HTTPS auth via `gh`).
 
-### 2. Google Cloud (KMS, and later PageSpeed + Search Console)
-- [ ] Create a Google Cloud account (personal) and a project `svp-nonprod`. It serves both local and staging. Production gets its own project `svp-prod` under the company account at launch.
-- [ ] Enable billing on the project (KMS requires it; expected cost: cents per month).
-- [ ] Enable the **Cloud Key Management Service (KMS) API**.
-- [ ] Create a key ring (e.g. `svp`) and a symmetric encryption key `secrets-local`, with automatic rotation (e.g. 90 days). (Staging gets its own key `secrets-staging` in the same project at the tester stage.)
-- [ ] Create a **service account** `app-kms-local` and grant it only **Cloud KMS CryptoKey Encrypter/Decrypter** on that one key.
-- [ ] Create a JSON key for it; store the file **outside the repo** and set its path in `.env.local` (`GOOGLE_APPLICATION_CREDENTIALS`).
-- [ ] Enable the **PageSpeed Insights API**; create an **API key** restricted to that API → `PAGESPEED_API_KEY`.
+### 2. Google Cloud (account now; KMS deferred, ADR-0013)
+- [x] Google Cloud account (personal) and project `svp-nonprod` (local + staging). Production gets `svp-prod` under the company account at launch.
+- [ ] Billing active on `svp-nonprod`. As of 2026-10-06 the account required a $30 prepayment and showed as inactive; check **Billing → Account management**.
+- [x] **Local encryption key instead of KMS for now:** `LOCAL_MASTER_KEY` in `.env.local` (generate with `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`). Only works with `APP_STAGE=local`.
+- [ ] **Later (before the tester stage, needs active billing):** enable the **Cloud KMS API**, key ring `svp`, keys `secrets-local` / `secrets-staging` (90-day rotation), service accounts `app-kms-local` / `app-kms-staging` with only **Cloud KMS CryptoKey Encrypter/Decrypter** on their key, JSON key outside the repo → `GOOGLE_APPLICATION_CREDENTIALS` + `KMS_KEY_NAME`. Then `pnpm --filter @svp/crypto kms:check` should print `GcpKmsKeyWrapper`.
+- [ ] **When the scanner is built (sub-project 2):** enable the **PageSpeed Insights API**; create an **API key** restricted to that API → `PAGESPEED_API_KEY` (no billing needed).
 
 ### 3. Supabase
 - [ ] Create a Supabase account (no cloud project needed yet: development uses the local stack via `supabase start`).
