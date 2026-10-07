@@ -15,6 +15,8 @@ Owner's running notes: things to revisit, research, and ideas. Not requirements:
 
 - **Owner role protection (security review, 2026-10-06), required in Plan 1B:** RLS lets workspace Admins insert/update `workspace_members` and `invitations` with any role, so at the database level an Admin could make themselves Owner or remove the Owner. Before the members/invites UI ships: only Owners may grant or remove `owner` (policy or trigger), matching server-side checks, and tests.
 
+- **Branching and deploys (owner decision, 2026-10-06):** until launch, one protected `main` branch (changes only via PR with CI passing); each piece of work on its own branch (`feat/…`, `fix/…`, `docs/…`), deleted after merge. On Vercel's free plan, `main` deploys to the single project that serves as **staging**; PRs get preview URLs. **At launch**, production gets its own Vercel project under the company account; then choose between a `staging` branch (`main` = production, owner's preference) or `main` + release tags.
+
 ## Research
 - **What really moves the score** (2026-10-01): which signals actually add value to a site's overall score for Google, ChatGPT, and other search/answer engines. Base scoring weights on it. Do this during the scoring engine design.
 - **Post types worth improving** (2026-10-01): which post types (pages, blog posts, products, custom post types) matter most, so the app can pick sensible scan defaults and suggest which ones to improve.
