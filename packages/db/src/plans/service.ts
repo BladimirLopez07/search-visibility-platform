@@ -1,36 +1,7 @@
-import { DomainError, FREE_PLAN_ID, isRole, resolveActivePlanId, type Role } from "@svp/core";
-import { and, eq } from "drizzle-orm";
+import { FREE_PLAN_ID, PLANS, resolveActivePlanId } from "@svp/core";
+import { eq } from "drizzle-orm";
 import type { DbOrTx } from "../client";
-import { entitlements, plans, workspaceMembers, workspaces } from "../schema";
-import { writeAudit } from "./audit";
-
-export async function createWorkspace(db: DbOrTx, input: { userId: string; name: string }) {
-  const name = input.name.trim();
-  if (name.length < 1 || name.length > 80) throw new DomainError("invalid_name", "Workspace name must be 1–80 characters.");
-  return db.transaction(async (tx) => {
-    const [ws] = await tx.insert(workspaces).values({ name, createdBy: input.userId }).returning();
-    if (!ws) throw new Error("workspace insert returned no row");
-    await tx.insert(workspaceMembers).values({ workspaceId: ws.id, userId: input.userId, role: "owner" });
-    await writeAudit(tx, {
-      workspaceId: ws.id,
-      actorUserId: input.userId,
-      actorType: "user",
-      action: "workspace.created",
-      targetType: "workspace",
-      targetId: ws.id,
-    });
-    return ws;
-  });
-}
-
-export async function getMemberRole(db: DbOrTx, workspaceId: string, userId: string): Promise<Role | null> {
-  const [row] = await db
-    .select({ role: workspaceMembers.role })
-    .from(workspaceMembers)
-    .where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, userId)))
-    .limit(1);
-  return row && isRole(row.role) ? row.role : null;
-}
+import { entitlements, plans } from "./schema";
 
 /** The active plan plus when it ends (null = no end) and where it came from (null on Free). */
 export async function getWorkspacePlanStatus(db: DbOrTx, workspaceId: string, now: Date = new Date()) {
@@ -57,4 +28,12 @@ export async function getWorkspacePlan(db: DbOrTx, workspaceId: string, now: Dat
   const [free] = await db.select().from(plans).where(eq(plans.id, FREE_PLAN_ID)).limit(1);
   if (!free) throw new Error("Plans are not seeded");
   return free;
+}
+
+/** Idempotent: inserts missing plans, leaves existing rows (which may have been tuned) untouched. */
+export async function seedPlans(db: DbOrTx): Promise<void> {
+  await db
+    .insert(plans)
+    .values(PLANS.map((p) => ({ id: p.id, name: p.name, rank: p.rank, isPublic: p.isPublic, limits: p.limits, features: p.features })))
+    .onConflictDoNothing({ target: plans.id });
 }

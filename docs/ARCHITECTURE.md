@@ -43,6 +43,7 @@ flowchart LR
 | Email | Resend + React Email (from tester stage) | [ADR-0012](adr/0012-operational-services.md) |
 | Monitoring | Sentry (web + worker) from day one | [ADR-0012](adr/0012-operational-services.md) |
 | Hosting | Vercel (web), Railway (worker, from tester stage), Supabase (DB) | [ADR-0002](adr/0002-nextjs-on-vercel.md), [ADR-0005](adr/0005-pgboss-and-worker.md) |
+| Code layout | Feature folders inside each package; code map below | [ADR-0015](adr/0015-feature-folders.md) |
 | UI | base-ui + Tailwind v4 + cva/clsx/tailwind-merge; lucide-react; Sonner; input-otp; tokens and patterns in DESIGN.md | [ADR-0014](adr/0014-ui-stack.md) |
 
 ## Data model
@@ -147,6 +148,27 @@ packages/
 plugin/           WordPress plugin (PHP), its own tests and build
 docs/             requirements, architecture, ADRs, security, setup, notes
 ```
+Inside each package, code is grouped by feature, with fixed file names ([ADR-0015](adr/0015-feature-folders.md)):
+`packages/core/src/<feature>/rules.ts`, `packages/db/src/<feature>/{schema,service}.ts`, tests next to the file they test.
+
+## Code map
+Where to change things. Add a row when a feature is added; use the same feature name in every package.
+
+| Feature | Rules (`packages/core/src/`) | Data (`packages/db/src/`) | Screens and actions (`apps/web/src/app/`) |
+|---|---|---|---|
+| accounts (profiles, platform admins) | — | `accounts/` | `admin/layout.tsx` (guard: `src/server/admin.ts`) |
+| workspaces (members, roles, invitations) | `workspaces/` (roles, permissions) | `workspaces/` | `onboarding/`, `app/layout.tsx` (guard: `src/server/workspace.ts`) |
+| plans (plans, entitlements, add-ons) | `plans/` (catalog, limits, active plan) | `plans/` (incl. `seedPlans`) | `app/plans/` |
+| access-codes (codes, redemptions) | `access-codes/` (generate, hash, normalize) | `access-codes/` | create/list/revoke: `admin/codes/`; redeem: `app/plans/actions.ts` |
+| audit (audit log) | — | `audit/` | written by services, no screen yet |
+| rate-limit | — | `rate-limit/` | used in `(auth)/sign-in/actions.ts`, `app/plans/actions.ts`, `app/settings/security/actions.ts` |
+| sign-in and MFA | — | (Supabase Auth) | `(auth)/sign-in/`, `auth/callback/`, `auth/sign-out/`, `app/settings/security/`; session: `src/server/session.ts`, `supabase.ts` |
+
+Cross-cutting, not features:
+- `packages/db/src/`: `client.ts` (connection), `rls.ts` (`asUser`), `schema.ts` (re-exports all tables for Drizzle and migrations), `columns.ts`, `scripts/` (CLI: seed, make-admin, e2e-seed); shared test fixtures in `packages/db/test/helpers.ts`.
+- `packages/core/src/`: `errors.ts`, `observability.ts`.
+- `apps/web/src/`: `server/` (env, db handle, session, guards, request), `lib/` (`csp.ts`, `safe-next.ts`, `cn.ts`, `format.ts`), `components/ui` and `components/shell` (design system, DESIGN.md), `proxy.ts` (session refresh + CSP).
+- Tests: `apps/web/test/` (unit), `apps/web/e2e/` (Playwright; `fixtures.ts` fails on CSP violations).
 
 ## Error handling and logging
 - **Users** see friendly messages and per-item status (scan incomplete, change failed with reason, "applied, not visible yet"). Never stack traces.

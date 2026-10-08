@@ -1,11 +1,14 @@
 import { DomainError } from "@svp/core";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { accessCodes, auditLog, platformAdmins, workspaceMembers } from "../src/schema";
-import { seedPlans } from "../src/seed";
-import { createAccessCode, redeemAccessCode, revokeAccessCode } from "../src/services/access-codes";
-import { createWorkspace, getWorkspacePlan } from "../src/services/workspaces";
-import { cleanup, close, createTestUser, db, trackCode, trackWorkspace } from "./helpers";
+import { cleanup, close, createTestUser, db, trackCode, trackWorkspace } from "../../test/helpers";
+import { platformAdmins } from "../accounts/schema";
+import { auditLog } from "../audit/schema";
+import { getWorkspacePlan, seedPlans } from "../plans/service";
+import { workspaceMembers } from "../workspaces/schema";
+import { createWorkspace } from "../workspaces/service";
+import { accessCodes } from "./schema";
+import { createAccessCode, redeemAccessCode, revokeAccessCode } from "./service";
 
 let admin: string, owner: string, editor: string;
 const now = new Date("2026-10-02T12:00:00Z");

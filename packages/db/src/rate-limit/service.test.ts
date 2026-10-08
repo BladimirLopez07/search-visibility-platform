@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { like } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
-import { rateLimits } from "../src/schema";
-import { consumeRateLimit } from "../src/services/rate-limit";
-import { close, db } from "./helpers";
+import { close, db } from "../../test/helpers";
+import { rateLimits } from "./schema";
+import { consumeRateLimit } from "./service";
 
 const prefix = `test:${randomUUID()}`;
 afterAll(async () => {

@@ -1,5 +1,7 @@
+// Shared plumbing
 export * from "./errors";
-export * from "./roles";
-export * from "./plans";
-export * from "./access-codes";
 export * from "./observability";
+// Features (ADR-0015): one folder each, pure rules only
+export * from "./workspaces/rules";
+export * from "./plans/rules";
+export * from "./access-codes/rules";

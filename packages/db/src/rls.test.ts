@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { asUser } from "../src/rls";
-import { accessCodes, entitlements, workspaceMembers, workspaces } from "../src/schema";
-import { seedPlans } from "../src/seed";
-import { cleanup, close, createTestUser, db, rejectionMessage, trackWorkspace } from "./helpers";
+import { cleanup, close, createTestUser, db, rejectionMessage, trackWorkspace } from "../test/helpers";
+import { asUser } from "./rls";
+import { seedPlans } from "./plans/service";
+import { accessCodes, entitlements, workspaceMembers, workspaces } from "./schema";
 
 let userA: string, userB: string, wsA: string, wsB: string;
 

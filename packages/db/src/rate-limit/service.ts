@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { DbOrTx } from "../client";
-import { rateLimits } from "../schema";
+import { rateLimits } from "./schema";
 
 export type RateLimitOptions = { key: string; limit: number; windowSeconds: number };
 

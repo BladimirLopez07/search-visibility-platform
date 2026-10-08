@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACTIONS, can, ROLES } from "../src/roles";
+import { ACTIONS, can, ROLES } from "./rules";
 
 describe("can()", () => {
   it("lets only the owner delete the workspace and manage billing", () => {

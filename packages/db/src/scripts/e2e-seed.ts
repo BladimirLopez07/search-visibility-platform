@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { createDb } from "../client";
-import { platformAdmins } from "../schema";
-import { seedPlans } from "../seed";
-import { createAccessCode } from "../services/access-codes";
+import { platformAdmins } from "../accounts/schema";
+import { seedPlans } from "../plans/service";
+import { createAccessCode } from "../access-codes/service";
 
 /** Prints {"code": "..."}: a single-use Pro code created by a throwaway platform admin. Local/CI only. */
 const url = process.env.DATABASE_URL;
