@@ -55,6 +55,7 @@
 ### Transport and headers
 - HTTPS everywhere, HSTS on.
 - Content-Security-Policy, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `frame-ancestors 'none'` (or X-Frame-Options: DENY), set in the host or framework config.
+  - Implemented: nonce-based CSP per request in `apps/web/src/proxy.ts` (policy in `src/lib/csp.ts`, no `unsafe-inline`/`unsafe-eval` for scripts in production); other headers in `next.config.ts`. E2E tests fail on any CSP violation. A new third-party script, font, image host, or API called from the browser needs a CSP change.
 - CORS: allow only your own origins; never `*` with credentials.
 
 ### Dependencies

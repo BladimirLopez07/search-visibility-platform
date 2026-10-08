@@ -21,8 +21,6 @@ Owner's running notes: things to revisit, research, and ideas. Not requirements:
 
 - **Rate-limit cleanup** (2026-10-07): worker job to delete `rate_limits` rows older than a day (sub-project 2).
 
-- **Content-Security-Policy** (2026-10-07): add a CSP header before launch (SECURITY.md checklist).
-
 - **MFA recovery** (2026-10-07): the security screen tells users to contact support if they lose their authenticator app. Decide the support channel and the admin reset process (recovery codes or a platform-admin reset) before outside testers.
 
 ## Research
