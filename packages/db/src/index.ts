@@ -1,8 +1,11 @@
+// Shared plumbing
 export * from "./client";
 export * from "./rls";
-export * from "./seed";
 export * as schema from "./schema";
-export * from "./services/audit";
-export * from "./services/workspaces";
-export * from "./services/access-codes";
-export * from "./services/rate-limit";
+// Features (ADR-0015): each folder holds schema.ts (tables) and service.ts (queries and trusted writes)
+export * from "./accounts/service";
+export * from "./workspaces/service";
+export * from "./plans/service";
+export * from "./access-codes/service";
+export * from "./audit/service";
+export * from "./rate-limit/service";

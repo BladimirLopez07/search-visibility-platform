@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { createDb } from "../client";
-import { platformAdmins } from "../schema";
+import { platformAdmins } from "../accounts/schema";
 
 const email = process.argv[2];
 const url = process.env.DATABASE_URL;

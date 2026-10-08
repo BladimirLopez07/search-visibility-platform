@@ -4,7 +4,7 @@ import {
   generateAccessCode,
   hashAccessCode,
   normalizeAccessCode,
-} from "../src/access-codes";
+} from "./rules";
 
 describe("access codes", () => {
   it("generates SVP-prefixed codes in 7 groups of 4", () => {

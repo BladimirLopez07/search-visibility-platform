@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FREE_PLAN_ID, PLANS, resolveActivePlanId, withinLimit } from "../src/plans";
+import { FREE_PLAN_ID, PLANS, resolveActivePlanId, withinLimit } from "./rules";
 
 const now = new Date("2026-10-02T12:00:00Z");
 const days = (n: number) => new Date(now.getTime() + n * 86_400_000);

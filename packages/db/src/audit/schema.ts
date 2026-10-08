@@ -1,8 +1,9 @@
 import { sql } from "drizzle-orm";
-import { index, jsonb, pgPolicy, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { index, jsonb, pgEnum, pgPolicy, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { authenticatedRole } from "drizzle-orm/supabase";
-import { workspaces } from "./accounts";
-import { auditActorType } from "./enums";
+import { workspaces } from "../workspaces/schema";
+
+export const auditActorType = pgEnum("audit_actor_type", ["user", "system", "wordpress", "platform_admin"]);
 
 export const auditLog = pgTable(
   "audit_log",

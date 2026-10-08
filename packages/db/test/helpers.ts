@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { inArray, sql } from "drizzle-orm";
 import { createDb } from "../src/client";
-import { accessCodes, workspaces } from "../src/schema";
+import { accessCodes } from "../src/access-codes/schema";
+import { workspaces } from "../src/workspaces/schema";
 
 export const { db, close } = createDb(
   process.env.DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:55322/postgres",

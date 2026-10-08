@@ -1,10 +1,8 @@
-import { DomainError } from "@svp/core";
-import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { auditLog, entitlements } from "../src/schema";
-import { seedPlans } from "../src/seed";
-import { createWorkspace, getMemberRole, getWorkspacePlan, getWorkspacePlanStatus } from "../src/services/workspaces";
-import { cleanup, close, createTestUser, db, trackWorkspace } from "./helpers";
+import { cleanup, close, createTestUser, db, trackWorkspace } from "../../test/helpers";
+import { createWorkspace } from "../workspaces/service";
+import { entitlements } from "./schema";
+import { getWorkspacePlan, getWorkspacePlanStatus, seedPlans } from "./service";
 
 let user: string;
 beforeAll(async () => {
@@ -14,25 +12,6 @@ beforeAll(async () => {
 afterAll(async () => {
   await cleanup();
   await close();
-});
-
-describe("createWorkspace()", () => {
-  it("creates the workspace with the creator as owner and audits it", async () => {
-    const ws = await createWorkspace(db, { userId: user, name: "  Acme Agency  " });
-    trackWorkspace(ws.id);
-    expect(ws.name).toBe("Acme Agency");
-    expect(await getMemberRole(db, ws.id, user)).toBe("owner");
-    const audit = await db
-      .select()
-      .from(auditLog)
-      .where(and(eq(auditLog.workspaceId, ws.id), eq(auditLog.action, "workspace.created")));
-    expect(audit).toHaveLength(1);
-  });
-
-  it("rejects empty and overlong names", async () => {
-    await expect(createWorkspace(db, { userId: user, name: "   " })).rejects.toBeInstanceOf(DomainError);
-    await expect(createWorkspace(db, { userId: user, name: "x".repeat(81) })).rejects.toBeInstanceOf(DomainError);
-  });
 });
 
 describe("getWorkspacePlan()", () => {
@@ -64,14 +43,5 @@ describe("getWorkspacePlanStatus()", () => {
     expect(status.plan.id).toBe("pro");
     expect(status.endsAt?.getTime()).toBe(later.getTime());
     expect(status.source).toBe("code");
-  });
-});
-
-describe("getMemberRole()", () => {
-  it("returns null for non-members", async () => {
-    const ws = await createWorkspace(db, { userId: user, name: "Other" });
-    trackWorkspace(ws.id);
-    const stranger = await createTestUser();
-    expect(await getMemberRole(db, ws.id, stranger)).toBeNull();
   });
 });

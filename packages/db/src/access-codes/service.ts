@@ -9,16 +9,13 @@ import {
 } from "@svp/core";
 import { and, eq } from "drizzle-orm";
 import type { DbOrTx } from "../client";
-import { accessCodes, codeRedemptions, entitlements, plans, platformAdmins } from "../schema";
-import { writeAudit } from "./audit";
-import { getMemberRole } from "./workspaces";
+import { isPlatformAdmin } from "../accounts/service";
+import { writeAudit } from "../audit/service";
+import { entitlements, plans } from "../plans/schema";
+import { getMemberRole } from "../workspaces/service";
+import { accessCodes, codeRedemptions } from "./schema";
 
 const DAY_MS = 86_400_000;
-
-export async function isPlatformAdmin(db: DbOrTx, userId: string): Promise<boolean> {
-  const [row] = await db.select().from(platformAdmins).where(eq(platformAdmins.userId, userId)).limit(1);
-  return Boolean(row);
-}
 
 export type CreateAccessCodeInput = {
   adminUserId: string;

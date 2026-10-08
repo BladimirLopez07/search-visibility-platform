@@ -1,5 +1,5 @@
 import type { DbOrTx } from "../client";
-import { auditLog } from "../schema";
+import { auditLog } from "./schema";
 
 export type AuditEntry = {
   workspaceId: string | null;
