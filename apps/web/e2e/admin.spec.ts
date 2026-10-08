@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { expectNoA11yViolations, makeAdmin, signIn, totpCode, uniqueEmail } from "./helpers";
 
 test("platform admin sets up MFA, creates and revokes a code", async ({ page }) => {

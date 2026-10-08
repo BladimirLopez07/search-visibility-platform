@@ -1,13 +1,12 @@
 import { createDb } from "@svp/db";
+import { serverEnv } from "./env";
 
 type Holder = { svpDb?: ReturnType<typeof createDb> };
 const holder = globalThis as unknown as Holder;
 
 function getDbHandle() {
   if (!holder.svpDb) {
-    const url = process.env.DATABASE_URL;
-    if (!url) throw new Error("DATABASE_URL is required");
-    holder.svpDb = createDb(url);
+    holder.svpDb = createDb(serverEnv().DATABASE_URL);
   }
   return holder.svpDb;
 }

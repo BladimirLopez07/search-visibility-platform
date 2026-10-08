@@ -1,9 +1,31 @@
-function required(name: string, value: string | undefined): string {
-  if (!value) throw new Error(`${name} is required`);
-  return value;
+import { z } from "zod";
+
+const serverEnvSchema = z.object({
+  DATABASE_URL: z.url(),
+  NEXT_PUBLIC_SUPABASE_URL: z.url(),
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
+  NEXT_PUBLIC_GOOGLE_AUTH_ENABLED: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((v) => v === "true"),
+});
+
+export type ServerEnv = z.infer<typeof serverEnvSchema>;
+
+/** Validates the environment; the error lists variable names only, never their values. */
+export function parseServerEnv(env: Record<string, string | undefined>): ServerEnv {
+  const result = serverEnvSchema.safeParse(env);
+  if (!result.success) {
+    const names = [...new Set(result.error.issues.map((i) => String(i.path[0])))];
+    throw new Error(`Missing or invalid environment variables: ${names.join(", ")}. See .env.example.`);
+  }
+  return result.data;
 }
 
-export const supabaseUrl = () => required("NEXT_PUBLIC_SUPABASE_URL", process.env.NEXT_PUBLIC_SUPABASE_URL);
-export const supabasePublishableKey = () =>
-  required("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
-export const googleAuthEnabled = () => process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === "true";
+let cached: ServerEnv | undefined;
+/** Called once at server start (src/instrumentation.ts) so a misconfigured deploy fails immediately. */
+export const serverEnv = (): ServerEnv => (cached ??= parseServerEnv(process.env));
+
+export const supabaseUrl = () => serverEnv().NEXT_PUBLIC_SUPABASE_URL;
+export const supabasePublishableKey = () => serverEnv().NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+export const googleAuthEnabled = () => serverEnv().NEXT_PUBLIC_GOOGLE_AUTH_ENABLED;
