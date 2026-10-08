@@ -27,3 +27,7 @@ design-references/
 
 # Turborepo cache
 .turbo/
+
+playwright-report/
+test-results/
+.impeccable/review/

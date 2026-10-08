@@ -30,7 +30,7 @@ flowchart LR
 | Code layout | pnpm workspaces + Turborepo monorepo; TypeScript everywhere except the PHP plugin | [ADR-0001](adr/0001-monorepo.md) |
 | Frontend + API | Next.js (App Router), React, server actions + route handlers | [ADR-0002](adr/0002-nextjs-on-vercel.md) |
 | Database | Supabase Postgres | [ADR-0003](adr/0003-supabase-postgres-and-auth.md) |
-| Auth | Supabase Auth (magic link, password, Google, MFA); session in httpOnly cookies via `@supabase/ssr` | [ADR-0003](adr/0003-supabase-postgres-and-auth.md) |
+| Auth | Supabase Auth: emailed 6-digit code (passwordless), Google, MFA (authenticator app); httpOnly cookies via `@supabase/ssr`; server-only auth calls | [ADR-0003](adr/0003-supabase-postgres-and-auth.md) |
 | Database access | Drizzle ORM; schema + RLS policies in code; `drizzle-kit generate` + `migrate` | [ADR-0004](adr/0004-drizzle-orm.md) |
 | Background jobs | pg-boss queue in Postgres; separate Node worker | [ADR-0005](adr/0005-pgboss-and-worker.md) |
 | AI | Vercel AI SDK over OpenRouter / Anthropic / OpenAI / Google; Zod structured output; models TBD | [ADR-0006](adr/0006-ai-layer.md) (Proposed) |
@@ -43,7 +43,7 @@ flowchart LR
 | Email | Resend + React Email (from tester stage) | [ADR-0012](adr/0012-operational-services.md) |
 | Monitoring | Sentry (web + worker) from day one | [ADR-0012](adr/0012-operational-services.md) |
 | Hosting | Vercel (web), Railway (worker, from tester stage), Supabase (DB) | [ADR-0002](adr/0002-nextjs-on-vercel.md), [ADR-0005](adr/0005-pgboss-and-worker.md) |
-| UI library | Chosen in the design step with `pick-ui-library` | (future ADR) |
+| UI | base-ui + Tailwind v4 + cva/clsx/tailwind-merge; lucide-react; Sonner; input-otp; tokens and patterns in DESIGN.md | [ADR-0014](adr/0014-ui-stack.md) |
 
 ## Data model
 Most tables carry `workspace_id` (denormalized) so RLS policies stay simple: "member of this workspace". 🔒 = sensitive.

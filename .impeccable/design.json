@@ -1,0 +1,296 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-07T00:00:00Z",
+  "title": "Design System: WP Dashboard",
+  "extensions": {
+    "colorMeta": {
+      "cobalt-ink": {
+        "role": "primary",
+        "displayName": "Cobalt Ink",
+        "canonical": "oklch(0.48 0.17 264)",
+        "tonalRamp": [
+          "oklch(0.2 0.17 264)",
+          "oklch(0.3 0.17 264)",
+          "oklch(0.42 0.17 264)",
+          "oklch(0.48 0.17 264)",
+          "oklch(0.6 0.15 264)",
+          "oklch(0.75 0.1 264)",
+          "oklch(0.9 0.04 264)",
+          "oklch(0.955 0.022 264)"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Cool Paper",
+        "canonical": "oklch(0.972 0.003 250)",
+        "tonalRamp": [
+          "oklch(0.235 0.02 255)",
+          "oklch(0.47 0.016 255)",
+          "oklch(0.8 0.01 255)",
+          "oklch(0.9 0.006 255)",
+          "oklch(0.955 0.004 250)",
+          "oklch(0.972 0.003 250)",
+          "oklch(0.985 0.002 250)",
+          "oklch(1 0 0)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Blue-Black Ink",
+        "canonical": "oklch(0.235 0.02 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.02 255)",
+          "oklch(0.235 0.02 255)",
+          "oklch(0.35 0.02 255)",
+          "oklch(0.47 0.016 255)",
+          "oklch(0.6 0.014 255)",
+          "oklch(0.8 0.01 255)",
+          "oklch(0.9 0.006 255)",
+          "oklch(0.955 0.004 250)"
+        ]
+      },
+      "pass": {
+        "role": "status",
+        "displayName": "Pass Green",
+        "canonical": "oklch(0.47 0.11 152)",
+        "tonalRamp": [
+          "oklch(0.2 0.08 152)",
+          "oklch(0.35 0.1 152)",
+          "oklch(0.47 0.11 152)",
+          "oklch(0.6 0.12 152)",
+          "oklch(0.75 0.09 152)",
+          "oklch(0.88 0.05 152)",
+          "oklch(0.96 0.03 152)",
+          "oklch(0.985 0.012 152)"
+        ]
+      },
+      "warn": {
+        "role": "status",
+        "displayName": "Warn Amber",
+        "canonical": "oklch(0.5 0.11 70)",
+        "tonalRamp": [
+          "oklch(0.25 0.07 70)",
+          "oklch(0.38 0.09 70)",
+          "oklch(0.5 0.11 70)",
+          "oklch(0.62 0.12 70)",
+          "oklch(0.78 0.1 80)",
+          "oklch(0.9 0.06 85)",
+          "oklch(0.965 0.04 85)",
+          "oklch(0.985 0.015 85)"
+        ]
+      },
+      "fail": {
+        "role": "status",
+        "displayName": "Fail Red",
+        "canonical": "oklch(0.52 0.19 27)",
+        "tonalRamp": [
+          "oklch(0.25 0.1 27)",
+          "oklch(0.38 0.15 27)",
+          "oklch(0.52 0.19 27)",
+          "oklch(0.62 0.19 27)",
+          "oklch(0.76 0.12 27)",
+          "oklch(0.88 0.06 27)",
+          "oklch(0.96 0.025 27)",
+          "oklch(0.985 0.01 27)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Signed-out landing h1 only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Home 'Scan your site'."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Page header h1."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Access codes, OTP slots, TOTP secret only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "dialog",
+        "value": "0 12px 40px -12px oklch(0.235 0.02 255 / 0.35)",
+        "purpose": "The modal dialog only. Nothing else casts a shadow."
+      },
+      {
+        "name": "focus-halo",
+        "value": "0 0 0 3px var(--color-accent-wash)",
+        "purpose": "Field and OTP slot focus, a ring not a shadow."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Dialog enter/exit, 200ms, opacity plus 6px rise."
+      },
+      {
+        "name": "color-fade",
+        "value": "150ms ease-out",
+        "purpose": "Button, field, nav color transitions."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "md",
+        "value": "768px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one cobalt action on a screen.",
+      "html": "<button class=\"ds-btn-primary\">Scan</button>",
+      "css": ".ds-btn-primary{height:40px;padding:0 16px;border:0;border-radius:6px;background:oklch(0.48 0.17 264);color:#fff;font:500 14px 'Public Sans',system-ui,sans-serif;transition:background-color 150ms ease-out}.ds-btn-primary:hover{background:oklch(0.42 0.17 264)}.ds-btn-primary:focus-visible{outline:2px solid oklch(0.48 0.17 264);outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Ruled white button for non-primary actions.",
+      "html": "<button class=\"ds-btn-secondary\">Cancel</button>",
+      "css": ".ds-btn-secondary{height:40px;padding:0 16px;border:1px solid oklch(0.8 0.01 255);border-radius:6px;background:#fff;color:oklch(0.235 0.02 255);font:500 14px 'Public Sans',system-ui,sans-serif;transition:background-color 150ms ease-out}.ds-btn-secondary:hover{background:oklch(0.955 0.004 250)}.ds-btn-secondary:focus-visible{outline:2px solid oklch(0.48 0.17 264);outline-offset:2px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Label above, ruled white field, cobalt halo on focus.",
+      "html": "<div class=\"ds-field\"><label for=\"ds-e\">Email</label><input id=\"ds-e\" placeholder=\"you@agency.com\"></div>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:6px;font-family:'Public Sans',system-ui,sans-serif}.ds-field label{font-size:13px;font-weight:500;color:oklch(0.235 0.02 255)}.ds-field input{height:40px;padding:0 12px;border:1px solid oklch(0.8 0.01 255);border-radius:6px;background:#fff;font-size:14px;color:oklch(0.235 0.02 255)}.ds-field input:hover{border-color:oklch(0.235 0.02 255 / .4)}.ds-field input:focus{outline:0;border-color:oklch(0.48 0.17 264);box-shadow:0 0 0 3px oklch(0.955 0.022 264)}"
+    },
+    {
+      "name": "Sidebar Nav",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Ruled rows; active is sunken fill plus ink, never cobalt.",
+      "html": "<nav class=\"ds-nav\"><a aria-current=\"page\" href=\"#\">Projects</a><a href=\"#\">Plans</a></nav>",
+      "css": ".ds-nav{display:flex;flex-direction:column;gap:2px;width:208px;font-family:'Public Sans',system-ui,sans-serif}.ds-nav a{display:flex;align-items:center;height:36px;padding:0 10px;border-radius:6px;font-size:14px;color:oklch(0.47 0.016 255);text-decoration:none}.ds-nav a:hover{background:oklch(0.955 0.004 250);color:oklch(0.235 0.02 255)}.ds-nav a[aria-current=page]{background:oklch(0.955 0.004 250);color:oklch(0.235 0.02 255);font-weight:500}.ds-nav a:focus-visible{outline:2px solid oklch(0.48 0.17 264);outline-offset:2px}"
+    },
+    {
+      "name": "Status Tag",
+      "kind": "chip",
+      "refersTo": "status-tag-neutral",
+      "description": "Icon plus word; neutral shown. Pass, warn, fail swap hue.",
+      "html": "<span class=\"ds-tag\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M20 6 9 17l-5-5\"/></svg>Your plan</span>",
+      "css": ".ds-tag{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 6px;border:1px solid oklch(0.8 0.01 255);border-radius:4px;background:oklch(0.955 0.004 250);color:oklch(0.47 0.016 255);font:500 12px 'Public Sans',system-ui,sans-serif;white-space:nowrap}"
+    },
+    {
+      "name": "Report Sheet",
+      "kind": "card",
+      "refersTo": "sheet",
+      "description": "White, 1px rule, header row, no shadow.",
+      "html": "<section class=\"ds-sheet\"><header><h2>Plan</h2></header><div>Free trial, 14 days left.</div></section>",
+      "css": ".ds-sheet{border:1px solid oklch(0.9 0.006 255);border-radius:6px;background:#fff;font-family:'Public Sans',system-ui,sans-serif;font-size:14px;color:oklch(0.235 0.02 255)}.ds-sheet header{display:flex;align-items:center;min-height:48px;padding:12px 20px;border-bottom:1px solid oklch(0.9 0.006 255)}.ds-sheet h2{margin:0;font-size:15px;font-weight:600}.ds-sheet div{padding:20px}"
+    },
+    {
+      "name": "Code Slot",
+      "kind": "custom",
+      "refersTo": "input",
+      "description": "Boxed mono OTP slot with cobalt caret, active state shown.",
+      "html": "<div class=\"ds-slot\">4<span></span></div>",
+      "css": ".ds-slot{position:relative;display:flex;align-items:center;justify-content:center;width:44px;height:52px;border:1px solid oklch(0.48 0.17 264);border-radius:6px;background:#fff;box-shadow:0 0 0 3px oklch(0.955 0.022 264);font:500 20px 'JetBrains Mono',ui-monospace,monospace;color:oklch(0.235 0.02 255)}.ds-slot span{position:absolute;width:1px;height:24px;background:oklch(0.48 0.17 264);margin-left:14px}"
+    },
+    {
+      "name": "Score Band",
+      "kind": "custom",
+      "refersTo": "status-tag-neutral",
+      "description": "Number plus band word; Poor under 50, Needs work 50-79, Good 80+.",
+      "html": "<div class=\"ds-score\"><span class=\"ds-score-label\">AEO</span><div><b>61</b><span class=\"ds-score-band\">Needs work</span></div></div>",
+      "css": ".ds-score{display:flex;flex-direction:column;gap:8px;font-family:'Public Sans',system-ui,sans-serif}.ds-score-label{font-size:13px;font-weight:500;color:oklch(0.47 0.016 255)}.ds-score div{display:flex;align-items:baseline;gap:8px}.ds-score b{font-size:30px;font-weight:600;letter-spacing:-0.02em;font-variant-numeric:tabular-nums;color:oklch(0.235 0.02 255)}.ds-score-band{display:inline-flex;align-items:center;height:24px;padding:0 6px;border:1px solid oklch(0.5 0.11 70 / .25);border-radius:4px;background:oklch(0.965 0.04 85);color:oklch(0.5 0.11 70);font-size:12px;font-weight:500}"
+    },
+    {
+      "name": "Finding Row",
+      "kind": "custom",
+      "refersTo": "sheet",
+      "description": "Example report row: status tag, area, title, Fix line. Sits in a dashed-border sample sheet.",
+      "html": "<div class=\"ds-finding\"><div><span class=\"ds-ftag\">Failed</span><small>GEO</small></div><div><p>AI crawlers are blocked in robots.txt</p><p class=\"m\">Fix: Allow GPTBot and PerplexityBot.</p></div></div>",
+      "css": ".ds-finding{display:grid;grid-template-columns:7.5rem 1fr;gap:4px 16px;padding:14px 20px;border:1px dashed oklch(0.8 0.01 255);border-radius:6px;background:#fff;font-family:'Public Sans',system-ui,sans-serif;font-size:14px;color:oklch(0.235 0.02 255)}.ds-finding>div:first-child{display:flex;align-items:center;gap:8px}.ds-finding small{font-size:12px;font-weight:500;color:oklch(0.47 0.016 255)}.ds-finding p{margin:0;font-weight:500}.ds-finding p.m{font-weight:400;color:oklch(0.47 0.016 255)}.ds-ftag{display:inline-flex;align-items:center;height:24px;padding:0 6px;border:1px solid oklch(0.52 0.19 27 / .25);border-radius:4px;background:oklch(0.96 0.025 27);color:oklch(0.52 0.19 27);font-size:12px;font-weight:500}"
+    },
+    {
+      "name": "Filter Tabs",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Links with aria-current, 2px ink underline on active, counts.",
+      "html": "<nav class=\"ds-tabs\"><a aria-current=\"page\" href=\"#\">All <i>12</i></a><a href=\"#\">Active <i>7</i></a><a href=\"#\">Revoked <i>5</i></a></nav>",
+      "css": ".ds-tabs{display:flex;border-bottom:1px solid oklch(0.9 0.006 255);font-family:'Public Sans',system-ui,sans-serif}.ds-tabs a{display:flex;align-items:center;gap:6px;height:36px;margin-bottom:-1px;padding:0 12px;border-bottom:2px solid transparent;font-size:14px;color:oklch(0.47 0.016 255);text-decoration:none;white-space:nowrap}.ds-tabs a:hover{color:oklch(0.235 0.02 255)}.ds-tabs a[aria-current=page]{border-bottom-color:oklch(0.235 0.02 255);color:oklch(0.235 0.02 255);font-weight:500}.ds-tabs a:focus-visible{outline:2px solid oklch(0.48 0.17 264);outline-offset:2px}.ds-tabs i{font-style:normal;font-size:12px;color:oklch(0.47 0.016 255);font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Confirm Dialog",
+      "kind": "custom",
+      "refersTo": "sheet",
+      "description": "Irreversible-action confirm: names the object, secondary Cancel, danger confirm.",
+      "html": "<div class=\"ds-confirm\"><div class=\"b\"><h3>Revoke <code>SVP-AB12</code>?</h3><p>Nobody can redeem it after this. This can't be undone.</p></div><div class=\"f\"><button class=\"s\">Cancel</button><button class=\"d\">Revoke code</button></div></div>",
+      "css": ".ds-confirm{width:28rem;max-width:100%;border:1px solid oklch(0.9 0.006 255);border-radius:6px;background:#fff;box-shadow:0 12px 40px -12px oklch(0.235 0.02 255 / .35);font-family:'Public Sans',system-ui,sans-serif;color:oklch(0.235 0.02 255)}.ds-confirm .b{padding:24px 24px 16px}.ds-confirm h3{margin:0 0 6px;font-size:18px;font-weight:600}.ds-confirm code{font:16px 'JetBrains Mono',ui-monospace,monospace}.ds-confirm p{margin:0;font-size:14px;color:oklch(0.47 0.016 255)}.ds-confirm .f{display:flex;justify-content:flex-end;gap:8px;padding:16px 24px;border-top:1px solid oklch(0.9 0.006 255)}.ds-confirm button{height:40px;padding:0 16px;border-radius:6px;font:500 14px 'Public Sans',system-ui,sans-serif}.ds-confirm .s{border:1px solid oklch(0.8 0.01 255);background:#fff;color:oklch(0.235 0.02 255)}.ds-confirm .d{border:0;background:oklch(0.52 0.19 27);color:#fff}.ds-confirm button:focus-visible{outline:2px solid oklch(0.48 0.17 264);outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Inspection Report, calm finish",
+    "overview": "Every screen is a page from an inspection report: white sheets on a cool off-white ground, bounded by 1px rules, with label/value rows and findings tagged by status. Built for agency staff in long daytime sessions: light only, quiet, one cobalt ink for what you can act on. Depth is drawn with rules, not shadow; corners are 4 to 6px.",
+    "keyCharacteristics": [
+      "Light only",
+      "Ruled sheets, no shadows except the modal dialog",
+      "Cobalt for actions, links, focus only",
+      "Public Sans; JetBrains Mono only for codes and keys",
+      "232px left sidebar from md; top bar below"
+    ],
+    "rules": [
+      {
+        "name": "The Inspector's Ink Rule",
+        "body": "Cobalt appears only on actions, links, and focus. Never on decoration, icons, active nav, or identity tints. Active nav is a sunken fill with ink text.",
+        "section": "colors"
+      },
+      {
+        "name": "The Status Reservation Rule",
+        "body": "Pass, warn, and fail never appear outside tags and score bands. A check in a table is ink. \"Your plan\" is a neutral tag with a check mark.",
+        "section": "colors"
+      },
+      {
+        "name": "The Mono Is Evidence Rule",
+        "body": "JetBrains Mono is for access codes, OTP slots, and the TOTP secret. Nothing else.",
+        "section": "typography"
+      },
+      {
+        "name": "The Honest Digits Rule",
+        "body": "Tabular numerals come only from code and the .tabular-nums class (globals.css). Tables are not automatic: mark numeric cells and score figures explicitly. Prose keeps proportional digits.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Shadow Rule",
+        "body": "No shadows except the modal dialog. Focus is an outline plus a cobalt-wash halo, not a glow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use cobalt only for actions, links (underlined), and focus.",
+      "Do draw structure with 1px rules and white sheets on the ground.",
+      "Do pair every status with an icon and a word.",
+      "Do keep active nav as sunken fill and ink text.",
+      "Do rely on cn() (tailwind-merge) so later classes win.",
+      "Do wrap tables in relative overflow-x-auto and mark numeric cells tabular-nums.",
+      "Do confirm irreversible actions in a named AlertDialog with Cancel and a danger confirm.",
+      "Do render scores with the Score Band (Poor under 50, Needs work 50-79, Good 80+), number plus word.",
+      "Do mark sample content with a dashed strong-hairline border and a neutral \"Example\" tag."
+    ],
+    "donts": [
+      "Don't put cobalt on decoration, icons, active nav, or identity tints.",
+      "Don't use pass, warn, or fail outside tags, score bands, and error text.",
+      "Don't add shadows except to the modal dialog; toasts stay shadow-none.",
+      "Don't use mono outside codes and keys.",
+      "Don't add a dark theme.",
+      "Don't reach for shadowed rounded cards, gradient heroes, or KPI tiles.",
+      "Don't set tabular numerals on prose or assume tables get them automatically.",
+      "Don't use warn for \"Emerging\" or other non-score states; use the neutral tag."
+    ]
+  }
+}

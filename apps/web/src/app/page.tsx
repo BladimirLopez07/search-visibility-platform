@@ -1,68 +1,40 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+import { ArrowRight } from "lucide-react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Wordmark } from "@/components/shell/app-shell";
+import { buttonVariants } from "@/components/ui/button";
+import { getSession } from "@/server/session";
 
-export default function Home() {
+const SCORES = [
+  { name: "SEO", text: "Classic search: titles, links, structure, speed." },
+  { name: "AEO", text: "Answer engines: questions answered first, clean schema." },
+  { name: "GEO", text: "AI search: crawler access, entity clarity, llms.txt." },
+];
+
+export default async function Home() {
+  if (await getSession()) redirect("/app");
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.tsx</code> file.
-          </h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="flex min-h-dvh flex-col">
+      <header className="flex items-center justify-between border-b border-rule bg-surface px-4 py-3 md:px-10">
+        <Wordmark />
+        <Link href="/sign-in" className="text-sm font-medium text-accent hover:text-accent-hover">Sign in</Link>
+      </header>
+      <main className="mx-auto flex w-full max-w-[880px] flex-1 flex-col justify-center gap-10 px-4 py-16">
+        <div className="flex flex-col gap-4">
+          <h1 className="max-w-[18ch] text-4xl font-semibold tracking-[-0.02em] text-balance md:text-5xl">Fix, don&apos;t just report.</h1>
+          <p className="max-w-[56ch] text-lg text-muted">SEO, AEO, and GEO scores for your WordPress sites, with fixes you can push in one click.</p>
+          <Link href="/sign-in" className={buttonVariants({ size: "lg", className: "mt-2 w-fit" })}>
+            Get started <ArrowRight aria-hidden className="size-4" strokeWidth={2} />
+          </Link>
         </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+        <dl className="grid border-t border-rule sm:grid-cols-3">
+          {SCORES.map((s) => (
+            <div key={s.name} className="flex flex-col gap-1 border-b border-rule py-4 sm:border-b-0 sm:py-5 sm:pr-6 sm:not-first:border-l sm:not-first:pl-6">
+              <dt className="text-sm font-semibold text-ink">{s.name}</dt>
+              <dd className="text-sm text-muted">{s.text}</dd>
+            </div>
+          ))}
+        </dl>
       </main>
     </div>
   );

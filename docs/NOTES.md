@@ -17,6 +17,14 @@ Owner's running notes: things to revisit, research, and ideas. Not requirements:
 
 - **Branching and deploys (owner decision, 2026-10-06):** until launch, one protected `main` branch (changes only via PR with CI passing); each piece of work on its own branch (`feat/…`, `fix/…`, `docs/…`), deleted after merge. On Vercel's free plan, `main` deploys to the single project that serves as **staging**; PRs get preview URLs. **At launch**, production gets its own Vercel project under the company account; then choose between a `staging` branch (`main` = production, owner's preference) or `main` + release tags.
 
+- **GitHub Pro** (2026-10-07): upgrade for server-side branch protection when a second person gets repo access; until then a local pre-push hook blocks direct pushes to main.
+
+- **Rate-limit cleanup** (2026-10-07): worker job to delete `rate_limits` rows older than a day (sub-project 2).
+
+- **Content-Security-Policy** (2026-10-07): add a CSP header before launch (SECURITY.md checklist).
+
+- **MFA recovery** (2026-10-07): the security screen tells users to contact support if they lose their authenticator app. Decide the support channel and the admin reset process (recovery codes or a platform-admin reset) before outside testers.
+
 ## Research
 - **What really moves the score** (2026-10-01): which signals actually add value to a site's overall score for Google, ChatGPT, and other search/answer engines. Base scoring weights on it. Do this during the scoring engine design.
 - **Post types worth improving** (2026-10-01): which post types (pages, blog posts, products, custom post types) matter most, so the app can pick sensible scan defaults and suggest which ones to improve.
