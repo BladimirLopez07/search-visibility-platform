@@ -6,18 +6,20 @@ import { getDb } from "@/server/db";
 import { createSupabaseAdminClient } from "@/server/supabase-admin";
 
 export type FoundUser = { id: string; email: string; factorCount: number };
-export type FindUserState = { user?: FoundUser; message?: string };
+/** `email` echoes the submitted address so the field keeps it (React resets forms after an action). */
+export type FindUserState = { user?: FoundUser; message?: string; email?: string };
 
 // A server action (POST), not a GET search, so the email never lands in URLs or request logs.
 export async function findUserAction(_prev: FindUserState, formData: FormData): Promise<FindUserState> {
   await requirePlatformAdmin("/admin/users");
-  const email = z.email().safeParse(String(formData.get("email") ?? "").trim().toLowerCase());
-  if (!email.success) return { message: "Enter a valid email address." };
+  const submitted = String(formData.get("email") ?? "").trim().slice(0, 254);
+  const email = z.email().safeParse(submitted.toLowerCase());
+  if (!email.success) return { message: "Enter a valid email address.", email: submitted };
   const user = await findUserByEmail(getDb(), email.data);
-  if (!user) return { message: "No account uses that email." };
+  if (!user) return { message: "No account uses that email.", email: submitted };
   const { data, error } = await createSupabaseAdminClient().auth.admin.mfa.listFactors({ userId: user.id });
-  if (error) return { message: "Couldn't load this person's two-step verification. Try again." };
-  return { user: { ...user, factorCount: data.factors.length } };
+  if (error) return { message: "Couldn't load this person's two-step verification. Try again.", email: submitted };
+  return { user: { ...user, factorCount: data.factors.length }, email: submitted };
 }
 
 /** Bound to a user ID on the client; validated and the admin re-checked here. */

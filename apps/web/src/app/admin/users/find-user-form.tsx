@@ -16,14 +16,15 @@ export function FindUserForm() {
     <div className="flex flex-col gap-5">
       <form action={action} className="flex flex-col gap-3 sm:flex-row sm:items-start">
         <div className="flex-1">
-          <Field id="lookup-email" name="email" type="email" label="Email" autoComplete="off" required error={state.message} />
+          <Field key={state.email} id="lookup-email" name="email" type="email" label="Email" autoComplete="off" defaultValue={state.email} required error={state.message} />
         </div>
         <Button type="submit" disabled={pending} className="sm:mt-[26px]">{pending ? "Looking up…" : "Find person"}</Button>
       </form>
       {user && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-rule px-4 py-3">
-          <div className="flex flex-col">
-            <span className="font-medium">{user.email}</span>
+        // A ruled section of the sheet (edge to edge), not a card inside it.
+        <div className="-mx-5 -mb-5 flex flex-wrap items-center justify-between gap-3 border-t border-rule px-5 py-4">
+          <div className="flex min-w-0 flex-col">
+            <span className="font-medium [overflow-wrap:anywhere]">{user.email}</span>
             <span className="text-sm text-muted tabular-nums">
               {factorCount} authenticator {factorCount === 1 ? "app" : "apps"}
             </span>

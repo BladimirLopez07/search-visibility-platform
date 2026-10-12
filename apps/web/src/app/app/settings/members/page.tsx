@@ -1,4 +1,4 @@
-import { can, checkMemberChange, INVITE_ROLES, seatPlanOf } from "@svp/core";
+import { can, checkMemberChange, INVITE_ROLES, seatPlanOf, type SeatPlan } from "@svp/core";
 import { countSeatsUsed, getWorkspacePlan, listMembers, listPendingInvitations } from "@svp/db";
 import { notFound } from "next/navigation";
 import { ConfirmAction } from "@/components/ui/confirm-action";
@@ -12,6 +12,24 @@ import { InviteForm } from "./invite-form";
 import { MemberRoleForm } from "./member-role-form";
 
 const th = "px-4 py-3 text-left text-xs font-medium text-muted";
+// Both tables share column widths so Role, date, and actions line up down the page.
+const COLS = (
+  <colgroup>
+    <col />
+    <col className="w-52" />
+    <col className="w-36" />
+    <col className="w-32" />
+  </colgroup>
+);
+
+/** What the plan and seats allow right now, said next to the invite button instead of after a failed attempt. */
+function inviteHint(plan: SeatPlan, seatsUsed: number): string | undefined {
+  const left = Math.max(0, plan.seats - seatsUsed);
+  if (!plan.viewerSeats) return left === 0 ? "Every seat on your plan is in use. Upgrade on the Plans page to invite people." : undefined;
+  if (!plan.rolesAndApprovals) return "Viewers are free on your plan. Admin and Editor roles come with the Pro and Agency plans.";
+  if (left === 0) return "Every seat is in use. You can still invite Viewers, or free a seat by removing someone or revoking an invite.";
+  return `${left} ${left === 1 ? "seat" : "seats"} left for Admins and Editors.`;
+}
 
 export default async function MembersPage() {
   const session = await requireSession();
@@ -27,6 +45,7 @@ export default async function MembersPage() {
     countSeatsUsed(db, workspace.id, seatPlan),
   ]);
   const roles = INVITE_ROLES.filter((r) => r === "viewer" || seatPlan.rolesAndApprovals);
+  const defaultRole = roles.includes("editor") && seatsUsed < seatPlan.seats ? "editor" : "viewer";
 
   return (
     <>
@@ -35,13 +54,14 @@ export default async function MembersPage() {
         {seatPlan.viewerSeats ? " · Viewers are free" : ""}
       </PageHeader>
 
-      <Sheet title="Invite someone" titleId="invite-heading"><InviteForm roles={roles} /></Sheet>
+      <Sheet title="Invite someone" titleId="invite-heading"><InviteForm roles={roles} defaultRole={defaultRole} hint={inviteHint(seatPlan, seatsUsed)} /></Sheet>
 
       <section aria-labelledby="members-heading" className="flex flex-col gap-3">
         <h2 id="members-heading" className="text-[15px] font-semibold">People</h2>
         <div className="relative overflow-x-auto rounded-md border border-rule bg-surface">
-          <table className="w-full min-w-[640px] text-sm">
+          <table className="w-full min-w-[640px] table-fixed text-sm">
             <caption className="sr-only">Workspace members</caption>
+            {COLS}
             <thead className="border-b border-rule bg-sunken/60">
               <tr>
                 <th scope="col" className={th}>Person</th>
@@ -60,14 +80,17 @@ export default async function MembersPage() {
                   <tr key={m.userId} className="border-b border-rule last:border-0">
                     <td className="px-4 py-3">
                       <div className="flex flex-col">
-                        <span className="font-medium">{who}{self ? " (you)" : ""}</span>
-                        {m.fullName && m.email && <span className="text-muted">{m.email}</span>}
+                        <span className="font-medium [overflow-wrap:anywhere]">
+                          {who}
+                          {self && <span className="font-normal text-muted"> (you)</span>}
+                        </span>
+                        {m.fullName && m.email && <span className="text-muted [overflow-wrap:anywhere]">{m.email}</span>}
                       </div>
                     </td>
                     <td className="px-4 py-3">
                       {editable && m.role !== "owner" ? <MemberRoleForm userId={m.userId} role={m.role} roles={roles} who={who} /> : capitalize(m.role)}
                     </td>
-                    <td className="px-4 py-3 tabular-nums">{formatDate(m.joinedAt)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap tabular-nums">{formatDate(m.joinedAt)}</td>
                     <td className="px-4 py-2 text-right">
                       {editable && (
                         <ConfirmAction
@@ -97,8 +120,9 @@ export default async function MembersPage() {
         <section aria-labelledby="invites-heading" className="flex flex-col gap-3">
           <h2 id="invites-heading" className="text-[15px] font-semibold">Pending invites</h2>
           <div className="relative overflow-x-auto rounded-md border border-rule bg-surface">
-            <table className="w-full min-w-[560px] text-sm">
+            <table className="w-full min-w-[640px] table-fixed text-sm">
               <caption className="sr-only">Pending invites</caption>
+              {COLS}
               <thead className="border-b border-rule bg-sunken/60">
                 <tr>
                   <th scope="col" className={th}>Email</th>
@@ -110,9 +134,9 @@ export default async function MembersPage() {
               <tbody>
                 {invites.map((i) => (
                   <tr key={i.id} className="border-b border-rule last:border-0">
-                    <td className="px-4 py-3">{i.email}</td>
+                    <td className="px-4 py-3 [overflow-wrap:anywhere]">{i.email}</td>
                     <td className="px-4 py-3">{capitalize(i.role)}</td>
-                    <td className="px-4 py-3 tabular-nums">{formatDate(i.expiresAt)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap tabular-nums">{formatDate(i.expiresAt)}</td>
                     <td className="px-4 py-2 text-right">
                       <ConfirmAction
                         trigger="Revoke"

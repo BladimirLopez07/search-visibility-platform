@@ -10,6 +10,7 @@ import { AcceptForm } from "./accept-form";
 import { inviteErrorMessage } from "./messages";
 
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
+const UNUSABLE_TITLES = { invalid_invite: "Invite link not valid", invite_expired: "Invite expired", invite_used: "Invite already used" } as const;
 
 export default async function InvitePage({ params }: PageProps<"/invite/[token]">) {
   const { token } = await params;
@@ -20,7 +21,7 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
   if (!invite || invite.status !== "valid") {
     const code = !invite ? "invalid_invite" : invite.status === "expired" ? "invite_expired" : "invite_used";
     return (
-      <EntrySheet title="This invite can't be used" lede={inviteErrorMessage(code)}>
+      <EntrySheet title={UNUSABLE_TITLES[code]} lede={inviteErrorMessage(code)}>
         <Link href="/app" className={buttonVariants({ intent: "secondary", size: "lg", className: "w-full" })}>Go to the app</Link>
       </EntrySheet>
     );

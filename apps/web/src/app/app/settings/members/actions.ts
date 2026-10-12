@@ -24,22 +24,25 @@ function domainMessage(e: unknown): string {
   throw e;
 }
 
-export type InviteState = { status: "idle" | "created" | "error"; link?: string; message?: string };
+/** `email` and `role` echo the submitted values on error so the fields keep them (React resets forms after an action). */
+export type InviteState = { status: "idle" | "created" | "error"; link?: string; message?: string; email?: string; role?: string };
 
 export async function inviteMemberAction(_prev: InviteState, formData: FormData): Promise<InviteState> {
   const { session, workspace } = await context();
+  const submitted = String(formData.get("email") ?? "").trim().slice(0, 254);
+  const role = roleSchema.safeParse(formData.get("role")).data;
   const parsed = z
     .object({ email: z.email().max(254), role: roleSchema })
-    .safeParse({ email: String(formData.get("email") ?? "").trim().toLowerCase(), role: formData.get("role") });
-  if (!parsed.success) return { status: "error", message: "Enter a valid email address and choose a role." };
+    .safeParse({ email: submitted.toLowerCase(), role: formData.get("role") });
+  if (!parsed.success) return { status: "error", message: "Enter a valid email address and choose a role.", email: submitted, role };
   const limit = await consumeRateLimit(getDb(), { key: `invite:user:${session.userId}`, limit: 20, windowSeconds: 3600 });
-  if (!limit.allowed) return { status: "error", message: "Too many invites. Try again in an hour." };
+  if (!limit.allowed) return { status: "error", message: "Too many invites. Try again in an hour.", email: submitted, role };
   try {
     const { token } = await createInvitation(getDb(), { actorUserId: session.userId, workspaceId: workspace.id, ...parsed.data });
     revalidatePath(PATH);
     return { status: "created", link: `${await appOrigin()}/invite/${token}` };
   } catch (e) {
-    return { status: "error", message: domainMessage(e) };
+    return { status: "error", message: domainMessage(e), email: submitted, role };
   }
 }
 
