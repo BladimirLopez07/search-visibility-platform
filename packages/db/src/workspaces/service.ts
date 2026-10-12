@@ -1,8 +1,23 @@
-import { DomainError, isRole, usesSeat, type Role, type SeatPlan } from "@svp/core";
+import {
+  can,
+  checkSeat,
+  DomainError,
+  generateInviteToken,
+  hashInviteToken,
+  INVITE_TTL_DAYS,
+  isInviteRole,
+  isRole,
+  seatPlanOf,
+  usesSeat,
+  type InviteRole,
+  type Role,
+  type SeatPlan,
+} from "@svp/core";
 import { and, asc, eq, gt, isNull, sql } from "drizzle-orm";
 import { profiles } from "../accounts/schema";
 import { writeAudit } from "../audit/service";
 import type { DbOrTx } from "../client";
+import { getWorkspacePlan } from "../plans/service";
 import { invitations, workspaceMembers, workspaces } from "./schema";
 
 export async function createWorkspace(db: DbOrTx, input: { userId: string; name: string }) {
@@ -71,4 +86,161 @@ export async function listUserWorkspaces(db: DbOrTx, userId: string): Promise<Us
     .innerJoin(workspaces, eq(workspaces.id, workspaceMembers.workspaceId))
     .where(eq(workspaceMembers.userId, userId))
     .orderBy(asc(workspaceMembers.createdAt));
+}
+
+const DAY_MS = 86_400_000;
+
+/** Serializes seat-changing writes per workspace so two at once can't both take the last seat. */
+const lockWorkspace = (tx: DbOrTx, workspaceId: string) => tx.execute(sql`select pg_advisory_xact_lock(hashtext(${workspaceId}))`);
+
+async function requireManager(db: DbOrTx, workspaceId: string, userId: string): Promise<Role> {
+  const role = await getMemberRole(db, workspaceId, userId);
+  if (!role || !can(role, "members.manage")) throw new DomainError("forbidden");
+  return role;
+}
+
+export type CreateInvitationInput = { actorUserId: string; workspaceId: string; email: string; role: InviteRole };
+
+/** Returns the plaintext token exactly once; only its hash is stored. */
+export async function createInvitation(
+  db: DbOrTx,
+  input: CreateInvitationInput,
+  now: Date = new Date(),
+): Promise<{ id: string; token: string; expiresAt: Date }> {
+  const email = input.email.trim().toLowerCase();
+  if (!isInviteRole(input.role)) throw new DomainError("invalid_role");
+  await requireManager(db, input.workspaceId, input.actorUserId);
+
+  return db.transaction(async (tx) => {
+    await lockWorkspace(tx, input.workspaceId);
+    const [member] = await tx
+      .select({ userId: workspaceMembers.userId })
+      .from(workspaceMembers)
+      .where(
+        and(
+          eq(workspaceMembers.workspaceId, input.workspaceId),
+          sql`${workspaceMembers.userId} in (select u.id from auth.users u where lower(u.email) = ${email})`,
+        ),
+      )
+      .limit(1);
+    if (member) throw new DomainError("already_member");
+    const [pending] = await tx
+      .select({ id: invitations.id })
+      .from(invitations)
+      .where(and(eq(invitations.workspaceId, input.workspaceId), eq(invitations.email, email), isNull(invitations.acceptedAt), gt(invitations.expiresAt, now)))
+      .limit(1);
+    if (pending) throw new DomainError("already_invited");
+
+    const plan = seatPlanOf(await getWorkspacePlan(tx, input.workspaceId, now));
+    const decision = checkSeat(input.role, plan, await countSeatsUsed(tx, input.workspaceId, plan, now));
+    if (decision !== "ok") throw new DomainError(decision);
+
+    const token = generateInviteToken();
+    const expiresAt = new Date(now.getTime() + INVITE_TTL_DAYS * DAY_MS);
+    const [row] = await tx
+      .insert(invitations)
+      .values({ workspaceId: input.workspaceId, email, role: input.role, tokenHash: hashInviteToken(token), invitedBy: input.actorUserId, expiresAt })
+      .returning({ id: invitations.id });
+    if (!row) throw new Error("invitation insert returned no row");
+    await writeAudit(tx, {
+      workspaceId: input.workspaceId,
+      actorUserId: input.actorUserId,
+      actorType: "user",
+      action: "invitation.created",
+      targetType: "invitation",
+      targetId: row.id,
+      metadata: { role: input.role },
+    });
+    return { id: row.id, token, expiresAt };
+  });
+}
+
+export type PendingInvitation = { id: string; email: string; role: Role; expiresAt: Date };
+
+export async function listPendingInvitations(db: DbOrTx, workspaceId: string, now: Date = new Date()): Promise<PendingInvitation[]> {
+  return db
+    .select({ id: invitations.id, email: invitations.email, role: invitations.role, expiresAt: invitations.expiresAt })
+    .from(invitations)
+    .where(and(eq(invitations.workspaceId, workspaceId), isNull(invitations.acceptedAt), gt(invitations.expiresAt, now)))
+    .orderBy(asc(invitations.createdAt));
+}
+
+export async function revokeInvitation(db: DbOrTx, input: { actorUserId: string; workspaceId: string; invitationId: string }): Promise<void> {
+  await requireManager(db, input.workspaceId, input.actorUserId);
+  await db.transaction(async (tx) => {
+    const deleted = await tx
+      .delete(invitations)
+      .where(and(eq(invitations.id, input.invitationId), eq(invitations.workspaceId, input.workspaceId), isNull(invitations.acceptedAt)))
+      .returning({ id: invitations.id });
+    if (!deleted.length) throw new DomainError("not_found");
+    await writeAudit(tx, {
+      workspaceId: input.workspaceId,
+      actorUserId: input.actorUserId,
+      actorType: "user",
+      action: "invitation.revoked",
+      targetType: "invitation",
+      targetId: input.invitationId,
+    });
+  });
+}
+
+export type InvitationView = {
+  id: string;
+  workspaceId: string;
+  workspaceName: string;
+  role: Role;
+  email: string;
+  status: "valid" | "expired" | "accepted";
+};
+
+/** For the invite page. Only someone holding the token can look it up. */
+export async function getInvitationForToken(db: DbOrTx, token: string, now: Date = new Date()): Promise<InvitationView | null> {
+  const [row] = await db
+    .select({
+      id: invitations.id,
+      workspaceId: invitations.workspaceId,
+      workspaceName: workspaces.name,
+      role: invitations.role,
+      email: invitations.email,
+      expiresAt: invitations.expiresAt,
+      acceptedAt: invitations.acceptedAt,
+    })
+    .from(invitations)
+    .innerJoin(workspaces, eq(workspaces.id, invitations.workspaceId))
+    .where(eq(invitations.tokenHash, hashInviteToken(token)))
+    .limit(1);
+  if (!row) return null;
+  const status = row.acceptedAt ? "accepted" : row.expiresAt <= now ? "expired" : "valid";
+  return { id: row.id, workspaceId: row.workspaceId, workspaceName: row.workspaceName, role: row.role, email: row.email, status };
+}
+
+/** `email` must be the signed-in user's verified email (from the session), never form input. */
+export async function acceptInvitation(
+  db: DbOrTx,
+  input: { token: string; userId: string; email: string },
+  now: Date = new Date(),
+): Promise<{ workspaceId: string }> {
+  return db.transaction(async (tx) => {
+    const [inv] = await tx.select().from(invitations).where(eq(invitations.tokenHash, hashInviteToken(input.token))).limit(1).for("update");
+    if (!inv) throw new DomainError("invalid_invite");
+    if (inv.acceptedAt) throw new DomainError("invite_used");
+    if (inv.expiresAt <= now) throw new DomainError("invite_expired");
+    if (inv.email !== input.email.trim().toLowerCase()) throw new DomainError("wrong_email");
+    const existing = await getMemberRole(tx, inv.workspaceId, input.userId);
+    if (!existing) {
+      // The seat was reserved when the invite was created, so seats aren't re-checked here.
+      await tx.insert(workspaceMembers).values({ workspaceId: inv.workspaceId, userId: input.userId, role: inv.role });
+    }
+    await tx.update(invitations).set({ acceptedAt: now }).where(eq(invitations.id, inv.id));
+    await writeAudit(tx, {
+      workspaceId: inv.workspaceId,
+      actorUserId: input.userId,
+      actorType: "user",
+      action: "invitation.accepted",
+      targetType: "invitation",
+      targetId: inv.id,
+      metadata: { role: inv.role, alreadyMember: Boolean(existing) },
+    });
+    return { workspaceId: inv.workspaceId };
+  });
 }
