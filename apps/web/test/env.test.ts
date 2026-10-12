@@ -5,6 +5,7 @@ const valid = {
   DATABASE_URL: "postgresql://postgres:postgres@127.0.0.1:55322/postgres",
   NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:55321",
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_x",
+  SUPABASE_SECRET_KEY: "sb_secret_x",
 };
 
 describe("parseServerEnv()", () => {
@@ -22,5 +23,9 @@ describe("parseServerEnv()", () => {
 
   it("rejects a Google flag that isn't true or false", () => {
     expect(() => parseServerEnv({ ...valid, NEXT_PUBLIC_GOOGLE_AUTH_ENABLED: "yes" })).toThrow(/NEXT_PUBLIC_GOOGLE_AUTH_ENABLED/);
+  });
+
+  it("requires the server-only Supabase secret key", () => {
+    expect(() => parseServerEnv({ ...valid, SUPABASE_SECRET_KEY: undefined })).toThrow(/SUPABASE_SECRET_KEY/);
   });
 });

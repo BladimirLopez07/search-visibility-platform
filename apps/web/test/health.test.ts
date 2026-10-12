@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 process.env.DATABASE_URL ??= "postgresql://postgres:postgres@127.0.0.1:55322/postgres";
 process.env.NEXT_PUBLIC_SUPABASE_URL ??= "http://127.0.0.1:55321";
 process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??= "test-publishable-key";
+process.env.SUPABASE_SECRET_KEY ??= "test-secret-key";
 
 describe("GET /api/health", () => {
   it("reports ok when the database answers", async () => {

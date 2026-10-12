@@ -4,6 +4,8 @@ const serverEnvSchema = z.object({
   DATABASE_URL: z.url(),
   NEXT_PUBLIC_SUPABASE_URL: z.url(),
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
+  // Server-only (Auth Admin API). Never expose with a NEXT_PUBLIC_ prefix.
+  SUPABASE_SECRET_KEY: z.string().min(1),
   NEXT_PUBLIC_GOOGLE_AUTH_ENABLED: z
     .enum(["true", "false"])
     .optional()
@@ -29,3 +31,4 @@ export const serverEnv = (): ServerEnv => (cached ??= parseServerEnv(process.env
 export const supabaseUrl = () => serverEnv().NEXT_PUBLIC_SUPABASE_URL;
 export const supabasePublishableKey = () => serverEnv().NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 export const googleAuthEnabled = () => serverEnv().NEXT_PUBLIC_GOOGLE_AUTH_ENABLED;
+export const supabaseSecretKey = () => serverEnv().SUPABASE_SECRET_KEY;
