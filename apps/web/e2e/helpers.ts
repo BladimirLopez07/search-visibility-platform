@@ -27,12 +27,40 @@ export async function latestCode(email: string): Promise<string> {
 
 export async function signIn(page: Page, email: string) {
   await page.goto("/sign-in");
+  await completeSignIn(page, email);
+}
+
+/** Finishes sign-in on the sign-in page the browser is already on (keeps its ?next=). */
+export async function completeSignIn(page: Page, email: string) {
   await page.getByLabel("Work email").fill(email);
   await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByText(`We sent a 6-digit code to ${email}.`)).toBeVisible();
   await page.getByLabel("6-digit sign-in code").fill(await latestCode(email));
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"));
+}
+
+export async function createWorkspace(page: Page, name: string) {
+  await page.getByLabel("Workspace name").fill(name);
+  await page.getByRole("button", { name: "Create workspace" }).click();
+  await page.waitForURL(/\/app$/);
+}
+
+export async function redeemProCode(page: Page) {
+  await page.goto("/app/plans");
+  await page.getByLabel("Access code", { exact: true }).fill(seedAccessCode());
+  await page.getByRole("button", { name: "Apply code" }).click();
+  await expect(page.getByText("Current plan: Pro")).toBeVisible();
+}
+
+/** Turns on an authenticator app from the Security page; the browser stays signed in at aal2. */
+export async function enableTotp(page: Page) {
+  await page.goto("/app/settings/security");
+  await page.getByRole("button", { name: "Set up authenticator app" }).click();
+  const secret = (await page.getByTestId("totp-secret").textContent())!.replace(/\s+/g, "");
+  await page.getByLabel("Authenticator code").fill(totpCode(secret));
+  await page.getByRole("button", { name: "Turn on" }).click();
+  await expect(page.getByText("Two-step verification is on and verified for this session.")).toBeVisible();
 }
 
 export async function expectNoA11yViolations(page: Page) {
