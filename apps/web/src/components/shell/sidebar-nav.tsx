@@ -1,10 +1,18 @@
 "use client";
-import { CreditCard, KeyRound, LayoutGrid, ShieldCheck, Undo2, type LucideIcon } from "lucide-react";
+import { CreditCard, KeyRound, LayoutGrid, ShieldCheck, Undo2, UserCog, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
 
-const ICONS = { projects: LayoutGrid, plans: CreditCard, security: ShieldCheck, codes: KeyRound, back: Undo2 } satisfies Record<string, LucideIcon>;
+const ICONS = {
+  projects: LayoutGrid,
+  plans: CreditCard,
+  members: Users,
+  security: ShieldCheck,
+  codes: KeyRound,
+  users: UserCog,
+  back: Undo2,
+} satisfies Record<string, LucideIcon>;
 
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; exact?: boolean };
 
