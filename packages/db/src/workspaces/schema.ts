@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, pgEnum, pgPolicy, pgTable, primaryKey, text, timestamp, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { check, index, pgEnum, pgPolicy, pgTable, primaryKey, text, timestamp, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 import { authenticatedRole, authUsers } from "drizzle-orm/supabase";
 import { createdAt } from "../columns";
 
@@ -37,15 +37,8 @@ export const workspaceMembers = pgTable(
   (t) => [
     primaryKey({ columns: [t.workspaceId, t.userId] }),
     index("workspace_members_user_idx").on(t.userId),
+    // Read-only through the REST API: every write goes through @svp/db services on the server (explicit checks).
     pgPolicy("members_select_member", { for: "select", to: authenticatedRole, using: sql`app.is_member(${t.workspaceId})` }),
-    pgPolicy("members_insert_owner_admin", { for: "insert", to: authenticatedRole, withCheck: ownerOrAdmin(t.workspaceId) }),
-    pgPolicy("members_update_owner_admin", {
-      for: "update",
-      to: authenticatedRole,
-      using: ownerOrAdmin(t.workspaceId),
-      withCheck: ownerOrAdmin(t.workspaceId),
-    }),
-    pgPolicy("members_delete_owner_admin", { for: "delete", to: authenticatedRole, using: ownerOrAdmin(t.workspaceId) }),
   ],
 );
 
@@ -65,11 +58,9 @@ export const invitations = pgTable(
   (t) => [
     index("invitations_workspace_idx").on(t.workspaceId),
     index("invitations_invited_by_idx").on(t.invitedBy),
-    pgPolicy("invitations_all_owner_admin", {
-      for: "all",
-      to: authenticatedRole,
-      using: ownerOrAdmin(t.workspaceId),
-      withCheck: ownerOrAdmin(t.workspaceId),
-    }),
+    // Owners grant no ownership by invitation (no ownership transfer in v1).
+    check("invitations_role_not_owner", sql`${t.role} <> 'owner'`),
+    // Read-only through the REST API; created, revoked, and accepted by @svp/db services on the server.
+    pgPolicy("invitations_select_owner_admin", { for: "select", to: authenticatedRole, using: ownerOrAdmin(t.workspaceId) }),
   ],
 );

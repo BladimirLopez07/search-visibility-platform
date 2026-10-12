@@ -36,6 +36,20 @@
       "when": 1791827724029,
       "tag": "0004_fk_and_tenant_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1791846241060,
+      "tag": "0005_members_invites_write_lock",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1791846247734,
+      "tag": "0006_owner_guard",
+      "breakpoints": true
     }
   ]
 }
