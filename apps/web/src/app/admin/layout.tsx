@@ -14,6 +14,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       }
       nav={[
         { href: "/admin/codes", label: "Access codes", icon: "codes" },
+        { href: "/admin/users", label: "Users", icon: "users" },
         { href: "/app", label: "Back to app", icon: "back", exact: true },
       ]}
       footer={<SignOutButton />}
