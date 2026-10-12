@@ -8,6 +8,7 @@ import { seedPlans } from "../plans/service";
 import { invitations, workspaceMembers } from "./schema";
 import {
   acceptInvitation,
+  changeMemberRole,
   countSeatsUsed,
   createInvitation,
   createWorkspace,
@@ -16,6 +17,7 @@ import {
   listMembers,
   listPendingInvitations,
   listUserWorkspaces,
+  removeMember,
   revokeInvitation,
 } from "./service";
 
@@ -214,5 +216,40 @@ describe("invitation lifecycle", () => {
     });
     expect((await getInvitationForToken(db, token))?.status).toBe("expired");
     expect(await domainCode(acceptInvitation(db, { token, userId: invitee, email }))).toBe("invite_expired");
+  });
+});
+
+describe("changeMemberRole() and removeMember()", () => {
+  it("lets managers change and remove members within the plan, and protects the Owner", async () => {
+    const ws = await proWorkspace("Roles");
+    const admin = await createTestUser();
+    const editor = await createTestUser();
+    const viewer = await createTestUser();
+    await db.insert(workspaceMembers).values([
+      { workspaceId: ws.id, userId: admin, role: "admin" },
+      { workspaceId: ws.id, userId: editor, role: "editor" },
+      { workspaceId: ws.id, userId: viewer, role: "viewer" },
+    ]);
+    const change = (actorUserId: string, userId: string, role: "admin" | "editor" | "viewer") =>
+      changeMemberRole(db, { actorUserId, workspaceId: ws.id, userId, role });
+
+    expect(await domainCode(change(editor, viewer, "editor"))).toBe("forbidden");
+    expect(await domainCode(change(admin, user, "admin"))).toBe("owner_only");
+    expect(await domainCode(removeMember(db, { actorUserId: admin, workspaceId: ws.id, userId: user }))).toBe("owner_only");
+    expect(await domainCode(change(user, user, "admin"))).toBe("last_owner");
+    expect(await domainCode(removeMember(db, { actorUserId: user, workspaceId: ws.id, userId: user }))).toBe("last_owner");
+
+    // owner + admin + editor = 3 of 3 seats: a Viewer can't become an Editor until a seat frees up
+    expect(await domainCode(change(admin, viewer, "editor"))).toBe("no_seats");
+    await change(admin, editor, "viewer");
+    await change(admin, viewer, "editor");
+    expect(await getMemberRole(db, ws.id, viewer)).toBe("editor");
+
+    await removeMember(db, { actorUserId: admin, workspaceId: ws.id, userId: editor });
+    expect(await getMemberRole(db, ws.id, editor)).toBeNull();
+    expect(await domainCode(removeMember(db, { actorUserId: admin, workspaceId: ws.id, userId: editor }))).toBe("not_found");
+
+    const actions = (await db.select({ action: auditLog.action }).from(auditLog).where(eq(auditLog.workspaceId, ws.id))).map((a) => a.action);
+    expect(actions).toEqual(expect.arrayContaining(["member.role_changed", "member.removed"]));
   });
 });

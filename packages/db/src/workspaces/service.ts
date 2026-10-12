@@ -1,5 +1,6 @@
 import {
   can,
+  checkMemberChange,
   checkSeat,
   DomainError,
   generateInviteToken,
@@ -242,5 +243,74 @@ export async function acceptInvitation(
       metadata: { role: inv.role, alreadyMember: Boolean(existing) },
     });
     return { workspaceId: inv.workspaceId };
+  });
+}
+
+async function ownerCount(tx: DbOrTx, workspaceId: string): Promise<number> {
+  const rows = await tx
+    .select({ userId: workspaceMembers.userId })
+    .from(workspaceMembers)
+    .where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.role, "owner")));
+  return rows.length;
+}
+
+export async function changeMemberRole(
+  db: DbOrTx,
+  input: { actorUserId: string; workspaceId: string; userId: string; role: InviteRole },
+  now: Date = new Date(),
+): Promise<void> {
+  if (!isInviteRole(input.role)) throw new DomainError("invalid_role");
+  await db.transaction(async (tx) => {
+    await lockWorkspace(tx, input.workspaceId);
+    const actor = await getMemberRole(tx, input.workspaceId, input.actorUserId);
+    if (!actor) throw new DomainError("forbidden");
+    const target = await getMemberRole(tx, input.workspaceId, input.userId);
+    if (!target) throw new DomainError("not_found");
+    const decision = checkMemberChange(actor, target, input.role);
+    if (decision !== "ok") throw new DomainError(decision);
+    if (target === input.role) return;
+    if (target === "owner" && (await ownerCount(tx, input.workspaceId)) <= 1) throw new DomainError("last_owner");
+
+    const plan = seatPlanOf(await getWorkspacePlan(tx, input.workspaceId, now));
+    const usedByOthers = (await countSeatsUsed(tx, input.workspaceId, plan, now)) - (usesSeat(target, plan) ? 1 : 0);
+    const seat = checkSeat(input.role, plan, usedByOthers);
+    if (seat !== "ok") throw new DomainError(seat);
+
+    await tx
+      .update(workspaceMembers)
+      .set({ role: input.role })
+      .where(and(eq(workspaceMembers.workspaceId, input.workspaceId), eq(workspaceMembers.userId, input.userId)));
+    await writeAudit(tx, {
+      workspaceId: input.workspaceId,
+      actorUserId: input.actorUserId,
+      actorType: "user",
+      action: "member.role_changed",
+      targetType: "user",
+      targetId: input.userId,
+      metadata: { from: target, to: input.role },
+    });
+  });
+}
+
+export async function removeMember(db: DbOrTx, input: { actorUserId: string; workspaceId: string; userId: string }): Promise<void> {
+  await db.transaction(async (tx) => {
+    await lockWorkspace(tx, input.workspaceId);
+    const actor = await getMemberRole(tx, input.workspaceId, input.actorUserId);
+    if (!actor) throw new DomainError("forbidden");
+    const target = await getMemberRole(tx, input.workspaceId, input.userId);
+    if (!target) throw new DomainError("not_found");
+    const decision = checkMemberChange(actor, target, null);
+    if (decision !== "ok") throw new DomainError(decision);
+    if (target === "owner" && (await ownerCount(tx, input.workspaceId)) <= 1) throw new DomainError("last_owner");
+    await tx.delete(workspaceMembers).where(and(eq(workspaceMembers.workspaceId, input.workspaceId), eq(workspaceMembers.userId, input.userId)));
+    await writeAudit(tx, {
+      workspaceId: input.workspaceId,
+      actorUserId: input.actorUserId,
+      actorType: "user",
+      action: "member.removed",
+      targetType: "user",
+      targetId: input.userId,
+      metadata: { role: target },
+    });
   });
 }
