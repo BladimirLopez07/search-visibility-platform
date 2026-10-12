@@ -13,15 +13,15 @@ Owner's running notes: things to revisit, research, and ideas. Not requirements:
   - **Hard gate: before inviting any outside tester, staging must use Google Cloud KMS** (SETUP.md §2). Production always uses KMS.
   - Not Supabase Vault: it decrypts inside the database, so a database leak would expose the secrets.
 
-- **Owner role protection (security review, 2026-10-06), required in Plan 1B:** RLS lets workspace Admins insert/update `workspace_members` and `invitations` with any role, so at the database level an Admin could make themselves Owner or remove the Owner. Before the members/invites UI ships: only Owners may grant or remove `owner` (policy or trigger), matching server-side checks, and tests.
-
 - **Branching and deploys (owner decision, 2026-10-06):** until launch, one protected `main` branch (changes only via PR with CI passing); each piece of work on its own branch (`feat/…`, `fix/…`, `docs/…`), deleted after merge. On Vercel's free plan, `main` deploys to the single project that serves as **staging**; PRs get preview URLs. **At launch**, production gets its own Vercel project under the company account; then choose between a `staging` branch (`main` = production, owner's preference) or `main` + release tags.
 
 - **GitHub Pro** (2026-10-07): upgrade for server-side branch protection when a second person gets repo access; until then a local pre-push hook blocks direct pushes to main.
 
 - **Rate-limit cleanup** (2026-10-07): worker job to delete `rate_limits` rows older than a day (sub-project 2).
 
-- **MFA recovery** (2026-10-07): the security screen tells users to contact support if they lose their authenticator app. Decide the support channel and the admin reset process (recovery codes or a platform-admin reset) before outside testers.
+- **Invite emails** (2026-10-08): invites are copy-once links for now; send them by email through Resend when it's set up (tester stage).
+
+- **Recovery codes** (2026-10-08): self-service MFA recovery codes as an alternative to the platform-admin reset.
 
 ## Research
 - **What really moves the score** (2026-10-01): which signals actually add value to a site's overall score for Google, ChatGPT, and other search/answer engines. Base scoring weights on it. Do this during the scoring engine design.

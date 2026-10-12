@@ -51,6 +51,7 @@ Secrets go into `.env.local` (local, git-ignored) or the host's environment sett
 
 ### 8. Supabase cloud project "staging"
 - [ ] Create project (region near your testers). Save URL, anon key, service-role key, and database connection strings into Vercel/Railway settings (never in code).
+- [ ] Copy the **secret key** into Vercel as `SUPABASE_SECRET_KEY` (server-only; never `NEXT_PUBLIC_`).
 - [ ] Auth: enable email (6-digit code, passwordless; magic-link template shows `{{ .Token }}` as in `supabase/templates/magic_link.html`) and Google; set site URL and redirect URLs; set custom SMTP (Resend, below).
 
 ### 9. Google OAuth (Google login + Search Console)

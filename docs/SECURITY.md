@@ -44,6 +44,8 @@
 - Check ownership on every record ID coming from the client (no reading `/api/invoices/123` just by changing the number).
 - Next.js: middleware alone is not authorization; check again inside each route handler and server action.
 - Supabase: Row Level Security enabled on every table, with policies. Firebase: security rules deny by default. Never ship with test-mode rules.
+- `workspace_members` and `invitations` are read-only through the Supabase REST API (RLS); all writes go through `@svp/db` services with explicit role, plan, and seat checks. A check constraint forbids Owner invitations; a trigger keeps at least one Owner and blocks owner-role changes by signed-in non-owners. Invite tokens are 256-bit, stored hashed, single use, bound to the invited email.
+- The Supabase secret key (`SUPABASE_SECRET_KEY`) is server-only and used only by platform-admin tools (Auth Admin API).
 
 ### Input and output
 - Validate all input on the server with a schema (e.g. Zod): type, length, format, allowed values.

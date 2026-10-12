@@ -173,8 +173,8 @@ Where to change things. Add a row when a feature is added; use the same feature 
 
 | Feature | Rules (`packages/core/src/`) | Data (`packages/db/src/`) | Screens and actions (`apps/web/src/app/`) |
 |---|---|---|---|
-| accounts (profiles, platform admins) | — | `accounts/` | `admin/layout.tsx` (guard: `src/server/admin.ts`) |
-| workspaces (members, roles, invitations) | `workspaces/` (roles, permissions) | `workspaces/` | `onboarding/`, `app/layout.tsx` (guard: `src/server/workspace.ts`) |
+| accounts (profiles, platform admins, user lookup) | — | `accounts/` | admin guard `src/server/admin.ts`; MFA reset `admin/users/` (Auth Admin API: `src/server/supabase-admin.ts`) |
+| workspaces (members, roles, seats, invitations) | `workspaces/` (roles, permissions, seats, invite tokens) | `workspaces/` | `onboarding/`, `app/layout.tsx`, `app/workspaces/` (switcher), `app/settings/members/`, `invite/[token]/`; current workspace: `src/server/workspace.ts` |
 | plans (plans, entitlements, add-ons) | `plans/` (catalog, limits, active plan) | `plans/` (incl. `seedPlans`) | `app/plans/` |
 | access-codes (codes, redemptions) | `access-codes/` (generate, hash, normalize) | `access-codes/` | create/list/revoke: `admin/codes/`; redeem: `app/plans/actions.ts` |
 | audit (audit log) | — | `audit/` | written by services, no screen yet |
@@ -184,7 +184,7 @@ Where to change things. Add a row when a feature is added; use the same feature 
 Cross-cutting, not features:
 - `packages/db/src/`: `client.ts` (connection), `rls.ts` (`asUser`), `schema.ts` (re-exports all tables for Drizzle and migrations), `columns.ts`, `scripts/` (CLI: seed, make-admin, e2e-seed); shared test fixtures in `packages/db/test/helpers.ts`.
 - `packages/core/src/`: `errors.ts`, `observability.ts`.
-- `apps/web/src/`: `server/` (env, db handle, session, guards, request), `lib/` (`csp.ts`, `safe-next.ts`, `cn.ts`, `format.ts`), `components/ui` and `components/shell` (design system, DESIGN.md), `proxy.ts` (session refresh + CSP).
+- `apps/web/src/`: `server/` (env, db handle, session, guards, request), `lib/` (`csp.ts`, `safe-next.ts`, `cn.ts`, `format.ts`), `components/ui` and `components/shell` (design system, DESIGN.md; includes `components/ui/confirm-action.tsx` for irreversible actions and `components/ui/one-time-secret-dialog.tsx` for codes and invite links), `proxy.ts` (session refresh + CSP).
 - Tests: `apps/web/test/` (unit), `apps/web/e2e/` (Playwright; `fixtures.ts` fails on CSP violations).
 
 ## Error handling and logging
