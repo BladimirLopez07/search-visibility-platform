@@ -38,9 +38,17 @@ export async function createCodeAction(_prev: CreateCodeState, formData: FormDat
   }
 }
 
-export async function revokeCodeAction(formData: FormData): Promise<void> {
+/** Bound to a code ID in the page; the ID is client-visible, so it is validated and the admin re-checked. */
+export async function revokeCodeAction(codeId: string): Promise<{ error?: string }> {
   const admin = await requirePlatformAdmin();
-  const codeId = z.uuid().parse(formData.get("codeId"));
-  await revokeAccessCode(getDb(), { adminUserId: admin.userId, codeId });
+  const id = z.uuid().safeParse(codeId);
+  if (!id.success) return { error: "That code no longer exists." };
+  try {
+    await revokeAccessCode(getDb(), { adminUserId: admin.userId, codeId: id.data });
+  } catch (e) {
+    if (e instanceof DomainError) return { error: "That code no longer exists." };
+    throw e;
+  }
   revalidatePath("/admin/codes");
+  return {};
 }
