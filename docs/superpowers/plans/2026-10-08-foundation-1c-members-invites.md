@@ -22,7 +22,7 @@
 
 **Not in this plan:** emailing invites (tester stage, Resend), ownership transfer, deleting a workspace, leaving a workspace yourself, add-on seats (the `addons` table stays unused until launch), recovery codes.
 
-**Code layout:** follow ADR-0015 and the Code map in `docs/ARCHITECTURE.md`. Work on branch `feat/foundation-1c`. Commit messages and PR text carry **no AI attribution**.
+**Code layout and scale:** follow ADR-0015 (feature folders, Code map) and ADR-0016 (scale rules). This plan adds no tables; `packages/db/src/indexes.test.ts` must stay green. Plan 1C starts after the scale-rules PR (migration 0004, indexes) is merged, so its migrations are 0005 and 0006. Work on branch `feat/foundation-1c`. Commit messages and PR text carry **no AI attribution**.
 
 **Model checkpoints (owner preference):** execute Tasks 1–17 on Sonnet. Tasks 18 (design pass) and 19 (security review) start with a STOP for a model switch to Opus.
 
@@ -39,8 +39,8 @@ packages/db/src/workspaces/service.ts            + members, seats, invitations, 
 packages/db/src/workspaces/service.test.ts       + tests
 packages/db/src/accounts/service.ts              + findUserByEmail, recordMfaReset
 packages/db/src/accounts/service.test.ts         NEW
-packages/db/migrations/0004_members_invites_write_lock.sql   generated
-packages/db/migrations/0005_owner_guard.sql                  custom (trigger)
+packages/db/migrations/0005_members_invites_write_lock.sql   generated
+packages/db/migrations/0006_owner_guard.sql                  custom (trigger)
 apps/web/src/server/env.ts                       + SUPABASE_SECRET_KEY (server-only)
 apps/web/src/server/supabase-admin.ts            NEW: Auth Admin client
 apps/web/src/server/workspace.ts                 current workspace from cookie + list
@@ -232,7 +232,7 @@ Expected: all core tests PASS.
 
 Why: Supabase serves every `public` table over its REST API to any signed-in user, limited only by RLS. Today an Owner or Admin could call that API with their own login to add members without an invite (bypassing seats), or grant Owner. All legitimate writes already go through our server (admin connection with explicit checks), so these tables become **read-only** through RLS. A check constraint makes Owner invitations impossible, and a trigger keeps at least one Owner per workspace and blocks owner-role changes by any signed-in non-owner (defense in depth if a write policy is ever added back).
 
-**Files:** Modify `packages/db/src/workspaces/schema.ts`; create `packages/db/src/workspaces/schema.test.ts`; generated `packages/db/migrations/0004_*.sql`; custom `packages/db/migrations/0005_owner_guard.sql`
+**Files:** Modify `packages/db/src/workspaces/schema.ts`; create `packages/db/src/workspaces/schema.test.ts`; generated `packages/db/migrations/0005_*.sql`; custom `packages/db/migrations/0006_owner_guard.sql`
 
 - [ ] **Step 1: Failing tests** `packages/db/src/workspaces/schema.test.ts`
 
@@ -350,6 +350,9 @@ Run `pnpm --filter @svp/db test -- src/workspaces/schema.test.ts` → FAIL (writ
 
 ```ts
   (t) => [
+    // Indexes from ADR-0016 (migration 0004); keep them.
+    index("invitations_workspace_idx").on(t.workspaceId),
+    index("invitations_invited_by_idx").on(t.invitedBy),
     // Owners grant no ownership by invitation (no ownership transfer in v1).
     check("invitations_role_not_owner", sql`${t.role} <> 'owner'`),
     // Read-only through the REST API; created, revoked, and accepted by @svp/db services on the server.
@@ -361,7 +364,7 @@ Run `pnpm --filter @svp/db test -- src/workspaces/schema.test.ts` → FAIL (writ
 
 ```bash
 pnpm --filter @svp/db exec drizzle-kit generate --name members_invites_write_lock
-cat packages/db/migrations/0004_members_invites_write_lock.sql
+cat packages/db/migrations/0005_members_invites_write_lock.sql
 ```
 Expected content: `DROP POLICY "members_insert_owner_admin"`, `"members_update_owner_admin"`, `"members_delete_owner_admin"`, `"invitations_all_owner_admin"`; `CREATE POLICY "invitations_select_owner_admin"`; `ADD CONSTRAINT "invitations_role_not_owner" CHECK`. Nothing else.
 
@@ -371,7 +374,7 @@ Expected content: `DROP POLICY "members_insert_owner_admin"`, `"members_update_o
 pnpm --filter @svp/db exec drizzle-kit generate --custom --name owner_guard
 ```
 
-Fill `packages/db/migrations/0005_owner_guard.sql` with:
+Fill `packages/db/migrations/0006_owner_guard.sql` with:
 
 ```sql
 create or replace function app.guard_owner_role() returns trigger
@@ -2493,7 +2496,7 @@ git add docs && git commit -m "docs: team management, invite links, MFA reset; c
 ### Task 17: Full check and draft PR
 
 - [ ] **Step 1:** `pnpm typecheck && pnpm lint && pnpm test && pnpm --filter @svp/web e2e` → all PASS.
-- [ ] **Step 2:** `pnpm --filter @svp/db exec drizzle-kit generate --name check` → expect "No schema changes" (migrations 0004 and 0005 already describe the schema). Delete any file it creates if it doesn't say that, and fix the schema instead.
+- [ ] **Step 2:** `pnpm --filter @svp/db exec drizzle-kit generate --name check` → expect "No schema changes" (migrations 0005 and 0006 already describe the schema). Delete any file it creates if it doesn't say that, and fix the schema instead.
 - [ ] **Step 3:**
 
 ```bash
