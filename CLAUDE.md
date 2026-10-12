@@ -26,6 +26,7 @@ Use Superpowers for substantial work, not for small fixes, copy changes, or sing
 
 ## Architecture
 - `docs/ARCHITECTURE.md` and `docs/adr/` record how the app is built and why. Follow them; to change a recorded decision, write a new ADR that supersedes the old one instead of silently diverging.
+- New tables and queries follow the scale rules in ADR-0016 (indexes, partitioning, retention, latest pointers); `packages/db/src/indexes.test.ts` enforces the index rules.
 - Finding code: start from the **Code map** in `docs/ARCHITECTURE.md`. New code goes in its feature folder with the fixed file names from ADR-0015; a new feature adds its row to the code map.
 
 ## Security (baseline: OWASP Top 10 + ASVS Level 1; details and pre-launch checklist in docs/SECURITY.md)

@@ -44,6 +44,7 @@ flowchart LR
 | Monitoring | Sentry (web + worker) from day one | [ADR-0012](adr/0012-operational-services.md) |
 | Hosting | Vercel (web), Railway (worker, from tester stage), Supabase (DB) | [ADR-0002](adr/0002-nextjs-on-vercel.md), [ADR-0005](adr/0005-pgboss-and-worker.md) |
 | Code layout | Feature folders inside each package; code map below | [ADR-0015](adr/0015-feature-folders.md) |
+| Scale | Tenant and foreign-key indexes (checked in CI), partitioned high-volume tables, retention, write-on-change, latest pointers | [ADR-0016](adr/0016-scale-rules.md) |
 | UI | base-ui + Tailwind v4 + cva/clsx/tailwind-merge; lucide-react; Sonner; input-otp; tokens and patterns in DESIGN.md | [ADR-0014](adr/0014-ui-stack.md) |
 
 ## Data model
@@ -67,7 +68,7 @@ Most tables carry `workspace_id` (denormalized) so RLS policies stay simple: "me
 
 **Sites**
 - `projects` (workspace_id, name, domain, settings jsonb: require_prod_approval, scan_schedule, ignored_url_patterns)
-- `environments` (project_id, workspace_id, kind: production | staging | dev, url, status: pending | connected | disconnected, plugin_version, site_info jsonb: WP version, SEO plugin(s), active theme, connected_at)
+- `environments` (project_id, workspace_id, kind: production | staging | dev, url, status: pending | connected | disconnected, plugin_version, site_info jsonb: WP version, SEO plugin(s), active theme, connected_at, latest_scan_id: pointer for dashboards, ADR-0016)
 - `environment_keys` (environment_id, key_id, secret_ciphertext 🔒, wrapped_dek 🔒, created_at, revoked_at)
 - `connection_requests` (workspace_id, project_id, environment_kind, one_time_code_hash, auth_code_hash, pkce_challenge, state, expires_at, used_at)
 - `business_profiles` (project_id, workspace_id, fields jsonb, field_sources jsonb, detected_by_ai, updated_by)
@@ -76,8 +77,8 @@ Most tables carry `workspace_id` (denormalized) so RLS policies stay simple: "me
 - `scoring_configs` (version, config jsonb: checks, weights, severities, fix templates; active)
 - `scans` (environment_id, workspace_id, trigger: manual | scheduled | publish | public, status, scoring_version, pages_found, pages_scanned, incomplete, started_at, finished_at)
 - `pages` (environment_id, workspace_id, url, url_hash, wp_post_id, post_type, editor, last_content_hash)
-- `page_snapshots` (scan_id, page_id, status_code, facts jsonb, content_hash)
-- `page_scores` (scan_id, page_id, seo, aeo, geo, check_results jsonb)
+- `page_snapshots` (scan_id, page_id, status_code, facts jsonb, content_hash) — partitioned monthly; written only when content_hash changes; retention per ADR-0016
+- `page_scores` (scan_id, page_id, seo, aeo, geo, check_results jsonb) — partitioned monthly; retention per ADR-0016
 - `site_scores` (scan_id, seo, aeo, geo, issue_counts jsonb)
 - `issues` (environment_id, workspace_id, check_id, page_id nullable, severity, status: open | fix_drafted | applied | ignored | resolved, first_seen_scan_id, last_seen_scan_id, ignore_reason)
 - `speed_results` (url_hash, strategy, lab jsonb, field jsonb, fetched_at) — shared cache, not per workspace
@@ -102,6 +103,22 @@ Most tables carry `workspace_id` (denormalized) so RLS policies stay simple: "me
 **Infrastructure**
 - `rate_limits` (key, window_start, count)
 - `pgboss.*` — managed by pg-boss
+
+## Scale
+Planning case: thousands of workspaces with dozens of sites each (≈ 450,000 environments, ≈ 75 million pages). Account and billing tables stay small; scan history is what grows. Rules ([ADR-0016](adr/0016-scale-rules.md)):
+
+| Rule | Applies to | How it's enforced |
+|---|---|---|
+| Index every `workspace_id` | every tenant table | `packages/db/src/indexes.test.ts` (CI) |
+| Index every foreign key that cascades or sets null | every table | `packages/db/src/indexes.test.ts` (CI) |
+| Monthly range partitions from the first migration | per-page-per-scan and per-event tables (`page_snapshots`, `page_scores`, `ai_usage`, `gsc_daily_metrics`; `audit_log` when it grows) | plan review + migration |
+| Retention: full page detail for the last 5 scans per environment, summaries after that | scan tables | worker job (sub-project 2) |
+| Store a snapshot only when the content hash changed | `page_snapshots` | scan job (sub-project 2) |
+| Dashboards read "latest" pointers and summaries, never history scans | `environments.latest_scan_id`, `site_scores`, issue counts | plan review |
+| Paginate or cap every user-growable list | projects, pages, issues, codes, members | plan review |
+| Web via the pooler (`prepare: false`); heavy work in the worker | all | `client.ts`, ADR-0005 |
+
+Volume per table at the planning case, and the next steps if limits are reached, are in ADR-0016.
 
 ## Data flow
 - **UI reads/writes:** React Server Components and server actions call a data layer in `packages/db`. Each request runs inside a transaction **as the signed-in user** (`authenticated` role + JWT claims), so Postgres RLS applies, **and** the data layer checks role and ownership explicitly. Two layers, every time.

@@ -42,6 +42,7 @@ export const entitlements = pgTable(
   },
   (t) => [
     index("entitlements_workspace_idx").on(t.workspaceId),
+    index("entitlements_access_code_idx").on(t.accessCodeId),
     pgPolicy("entitlements_select_member", { for: "select", to: authenticatedRole, using: sql`app.is_member(${t.workspaceId})` }),
   ],
 );
@@ -56,5 +57,5 @@ export const addons = pgTable(
     source: entitlementSource("source").notNull(),
     createdAt: createdAt(),
   },
-  (t) => [pgPolicy("addons_select_member", { for: "select", to: authenticatedRole, using: sql`app.is_member(${t.workspaceId})` })],
+  (t) => [index("addons_workspace_idx").on(t.workspaceId), pgPolicy("addons_select_member", { for: "select", to: authenticatedRole, using: sql`app.is_member(${t.workspaceId})` })],
 );

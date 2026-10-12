@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, integer, pgPolicy, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { check, index, integer, pgPolicy, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { authenticatedRole, authUsers } from "drizzle-orm/supabase";
 import { createdAt } from "../columns";
 import { plans } from "../plans/schema";
@@ -35,6 +35,8 @@ export const codeRedemptions = pgTable(
   },
   (t) => [
     unique("code_redemptions_code_workspace_uq").on(t.accessCodeId, t.workspaceId),
+    index("code_redemptions_workspace_idx").on(t.workspaceId),
+    index("code_redemptions_user_idx").on(t.userId),
     pgPolicy("redemptions_select_owner_admin", {
       for: "select",
       to: authenticatedRole,
