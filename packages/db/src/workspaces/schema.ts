@@ -63,6 +63,8 @@ export const invitations = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
+    index("invitations_workspace_idx").on(t.workspaceId),
+    index("invitations_invited_by_idx").on(t.invitedBy),
     pgPolicy("invitations_all_owner_admin", {
       for: "all",
       to: authenticatedRole,

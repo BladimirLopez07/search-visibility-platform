@@ -29,6 +29,13 @@
       "when": 1791352761484,
       "tag": "0003_rate_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1791827724029,
+      "tag": "0004_fk_and_tenant_indexes",
+      "breakpoints": true
     }
   ]
 }
