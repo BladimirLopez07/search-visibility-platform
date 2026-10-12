@@ -1,8 +1,9 @@
-import { DomainError, isRole, type Role } from "@svp/core";
-import { and, eq } from "drizzle-orm";
-import type { DbOrTx } from "../client";
+import { DomainError, isRole, usesSeat, type Role, type SeatPlan } from "@svp/core";
+import { and, asc, eq, gt, isNull, sql } from "drizzle-orm";
+import { profiles } from "../accounts/schema";
 import { writeAudit } from "../audit/service";
-import { workspaceMembers, workspaces } from "./schema";
+import type { DbOrTx } from "../client";
+import { invitations, workspaceMembers, workspaces } from "./schema";
 
 export async function createWorkspace(db: DbOrTx, input: { userId: string; name: string }) {
   const name = input.name.trim();
@@ -30,4 +31,44 @@ export async function getMemberRole(db: DbOrTx, workspaceId: string, userId: str
     .where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, userId)))
     .limit(1);
   return row && isRole(row.role) ? row.role : null;
+}
+
+export type MemberRow = { userId: string; role: Role; email: string | null; fullName: string | null; joinedAt: Date };
+
+/** Trusted read (bypasses RLS): call only after checking the caller can see this workspace's members. */
+export async function listMembers(db: DbOrTx, workspaceId: string): Promise<MemberRow[]> {
+  return db
+    .select({
+      userId: workspaceMembers.userId,
+      role: workspaceMembers.role,
+      email: sql<string | null>`(select u.email from auth.users u where u.id = ${workspaceMembers.userId})`,
+      fullName: profiles.fullName,
+      joinedAt: workspaceMembers.createdAt,
+    })
+    .from(workspaceMembers)
+    .leftJoin(profiles, eq(profiles.userId, workspaceMembers.userId))
+    .where(eq(workspaceMembers.workspaceId, workspaceId))
+    .orderBy(asc(workspaceMembers.createdAt));
+}
+
+/** Members and live (unaccepted, unexpired) invites that take a seat on this plan. */
+export async function countSeatsUsed(db: DbOrTx, workspaceId: string, plan: SeatPlan, now: Date = new Date()): Promise<number> {
+  const members = await db.select({ role: workspaceMembers.role }).from(workspaceMembers).where(eq(workspaceMembers.workspaceId, workspaceId));
+  const pending = await db
+    .select({ role: invitations.role })
+    .from(invitations)
+    .where(and(eq(invitations.workspaceId, workspaceId), isNull(invitations.acceptedAt), gt(invitations.expiresAt, now)));
+  return [...members, ...pending].filter((r) => usesSeat(r.role, plan)).length;
+}
+
+export type UserWorkspace = { id: string; name: string; role: Role };
+
+/** Pass an `asUser` transaction from the web app so RLS applies. */
+export async function listUserWorkspaces(db: DbOrTx, userId: string): Promise<UserWorkspace[]> {
+  return db
+    .select({ id: workspaces.id, name: workspaces.name, role: workspaceMembers.role })
+    .from(workspaceMembers)
+    .innerJoin(workspaces, eq(workspaces.id, workspaceMembers.workspaceId))
+    .where(eq(workspaceMembers.userId, userId))
+    .orderBy(asc(workspaceMembers.createdAt));
 }
