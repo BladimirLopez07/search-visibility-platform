@@ -172,7 +172,7 @@ A cool, slightly blue-tinted neutral set (hue 250-255) plus one cobalt and three
 
 Signed-in shell: a 232px left sidebar (surface, 1px right rule) beside a main column. The sidebar holds the wordmark, workspace context, nav rows, and a footer (sign out) pinned to the foot, sticky at full viewport height. Below md it becomes a top bar with horizontal scrolling nav, and the footer moves under the content. Content is max 1080px, centered, with 32px between sheets, padding 16px (mobile) / 40px (md+). Entry screens (sign-in, onboarding) are one 400px ruled sheet centered on the ground with a fine-print footnote below.
 
-Rhythm: 6px nav and field gaps, 12px, 20px sheet padding (24px on entry sheets), 32px between sheets. Sheets divide into header row, body, and ruled sections; the home steps are a three-column ruled row (stacked below md). Tables live in a `relative overflow-x-auto` wrapper so absolute sr-only children cannot escape the clip. A skip link ("Skip to content", white chip with cobalt text) appears on focus at top-left and targets `#main`. Filterable lists show "Showing N of M" above the table.
+Rhythm: 6px nav and field gaps, 12px, 20px sheet padding (24px on entry sheets), 32px between sheets. Sheets divide into header row, body, and ruled sections; the home steps are a three-column ruled row (stacked below md). Tables live in a `relative overflow-x-auto` wrapper so absolute sr-only children cannot escape the clip. A skip link ("Skip to content", white chip with cobalt text) appears on focus at top-left and targets `#main`. Filterable lists show "Showing N of M" above the table. Tables stacked on one page share a `<colgroup>`, `table-fixed`, and the same min width so columns line up down the page; dates are `whitespace-nowrap tabular-nums` and never wrap.
 
 ## Elevation & Depth
 
@@ -198,12 +198,13 @@ Square-ish: 4px (`rounded-sm`) for tags and small markers, 6px (`rounded-md`) fo
 - 40px tall, white, strong hairline, 6px radius, 14px text. Label above (13px medium), hint and error below at 12px.
 - **Focus:** border turns cobalt, 3px cobalt-wash halo. **Error:** fail border and fail message. **Disabled:** sunken fill, muted text.
 - Access code fields use mono, uppercase.
+- **Forms keep what was typed after an error.** React resets uncontrolled forms after a server action, so the action echoes the submitted values in its state and fields take them as a keyed `defaultValue` (invite form, admin user lookup).
 
 ### OTP Code Input
 Six boxed slots (44px by 52px) in mono 20px, a gap after the third. Active slot has cobalt border, halo, and a blinking cobalt caret.
 
 ### Sheet
-White, 1px rule, 6px radius. Optional header row (min 48px, 15px semibold h2, rule beneath) and 20px body. PageHeader is a title with a bottom rule.
+White, 1px rule, 6px radius. Optional header row (min 48px, 15px semibold h2, rule beneath) and 20px body. PageHeader is a title with a bottom rule. A result shown inside a sheet (a looked-up account and its action) is a ruled section running edge to edge with a 1px top rule, never a bordered card nested in the sheet.
 
 ### Status Tag
 24px tall, 4px radius, 1px border at 25% of the hue, wash fill, 12px medium text. Always an icon plus a word. Tones: pass, warn, fail, neutral (sunken, muted, strong hairline). An optional mark swaps the icon: check for identity ("Your plan"), clock for time or info tags; both are used on neutral tags, not to borrow status color.
@@ -218,7 +219,7 @@ Sample content before real data exists. A sheet with a dashed strong-hairline bo
 Links in a ruled row, not buttons: `aria-current="page"` on the active one, 2px ink underline on active (medium ink), inactive muted with ink on hover, 36px tall, with a muted tabular count after each label. Underline is ink, never cobalt.
 
 ### Confirm Dialog (irreversible actions)
-Base UI AlertDialog. The trigger is a secondary small button whose accessible name includes the object ("Revoke SVP-..."). The popup (up to 28rem) is titled with the action and names the object (code in mono), explains the consequence in muted text, then a ruled footer with a secondary Cancel and a danger confirm that shows a pending label. Same backdrop and shadow as the Dialog; success is confirmed with a toast.
+Base UI AlertDialog. The trigger is a secondary small button whose accessible name includes the object ("Revoke SVP-..."). The popup (up to 28rem) is titled with the action and names the object (code in mono), explains the consequence in muted text, then a ruled footer with a secondary Cancel and a danger confirm that shows a pending label. Same backdrop and shadow as the Dialog; success is confirmed with a toast. Shared component: `components/ui/confirm-action.tsx` (ConfirmAction).
 
 ### Secret Key and Code Entry
 The TOTP secret shows in mono in 4-character groups with a secondary small "Copy key" button (icon is text-colored). A visible, aria-hidden "Authenticator code" label (13px medium) sits above the OTP slots, which carry the accessible name.
@@ -227,7 +228,7 @@ The TOTP secret shows in mono in 4-character groups with a secondary small "Copy
 36px rows, 6px radius, 16px icons (1.75 stroke, same color as text). Inactive is muted; hover sunken and ink; active is sunken, medium, ink, with `aria-current="page"`.
 
 ### Dialog and Toast
-Dialog: centered, up to 30rem, enters with opacity and a 6px rise over 200ms on `--ease-out-expo`. The one-time access code is a certificate line: mono, centered, dashed strong hairline on sunken. Toasts: white, ruled, bottom-right. Reduced motion collapses all durations.
+Dialog: centered, up to 30rem, enters with opacity and a 6px rise over 200ms on `--ease-out-expo`. The one-time access code and invite links are a certificate line (shared component: `components/ui/one-time-secret-dialog.tsx`, OneTimeSecretDialog): mono, centered, dashed strong hairline on sunken. Toasts: white, ruled, bottom-right. Reduced motion collapses all durations.
 
 ## Do's and Don'ts
 
@@ -240,6 +241,7 @@ Dialog: centered, up to 30rem, enters with opacity and a 6px rise over 200ms on 
 - **Do** confirm irreversible actions in a named AlertDialog with Cancel and a danger confirm.
 - **Do** render scores with the Score Band (Poor under 50, Needs work 50-79, Good 80+), number plus word.
 - **Do** mark sample content with a dashed strong-hairline border and a neutral "Example" tag.
+- **Do** state plan and seat limits next to the action before the user tries (a 12px muted hint under the invite form: seats left, or what is still possible when full), not only as an error afterwards.
 - **Do** rely on `cn()` (tailwind-merge) so later classes win.
 
 ### Don't:

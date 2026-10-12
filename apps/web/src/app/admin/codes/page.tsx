@@ -1,14 +1,15 @@
 import { schema } from "@svp/db";
 import { desc } from "drizzle-orm";
 import Link from "next/link";
+import { ConfirmAction } from "@/components/ui/confirm-action";
 import { PageHeader, Sheet } from "@/components/ui/sheet";
 import { StatusTag } from "@/components/ui/status-tag";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
 import { requirePlatformAdmin } from "@/server/admin";
 import { getDb } from "@/server/db";
+import { revokeCodeAction } from "./actions";
 import { CreateCodeForm } from "./create-code-form";
-import { RevokeButton } from "./revoke-button";
 
 const LIMIT = 500;
 const STATUSES = ["Active", "Used up", "Expired", "Revoked"] as const;
@@ -78,7 +79,22 @@ export default async function CodesPage({ searchParams }: PageProps<"/admin/code
                   <td className="px-4 py-3 tabular-nums">{c.redeemedCount} / {c.maxRedemptions}</td>
                   <td className="px-4 py-3 tabular-nums">{c.expiresAt ? formatDate(c.expiresAt) : "—"}</td>
                   <td className="px-4 py-2 text-right">
-                    {c.status === "Active" && <RevokeButton codeId={c.id} codeHint={c.codeHint} note={c.note} />}
+                    {c.status === "Active" && (
+                      <ConfirmAction
+                        trigger="Revoke"
+                        triggerLabel={`Revoke ${c.codeHint}`}
+                        title={<>Revoke <span className="font-mono text-base">{c.codeHint}</span>?</>}
+                        description={
+                          <>
+                            {c.note ? <>Issued for <span className="font-medium text-ink">{c.note}</span>. </> : null}
+                            Nobody can redeem it after this. Workspaces that already redeemed it keep their plan. This can&apos;t be undone.
+                          </>
+                        }
+                        confirmLabel="Revoke code"
+                        action={revokeCodeAction.bind(null, c.id)}
+                        successMessage={`${c.codeHint} revoked`}
+                      />
+                    )}
                   </td>
                 </tr>
               ))}

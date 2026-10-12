@@ -112,7 +112,7 @@ Every account is a **workspace** (a company or agency). Roles are checked on the
 ### 11. Team management
 - **Who:** Owner/Admin
 - **Acceptance criteria:**
-  - [ ] Invite members with roles; seats limited by plan; Viewer seats free and unlimited.
+  - [ ] Invite members with roles (Admin, Editor, Viewer; never Owner) by a one-time link valid 7 days for the invited email only; seats limited by plan and held by pending invites; Viewer seats free and unlimited on paid plans; Admin/Editor roles on Pro and Agency. Owners and Admins change roles and remove members; only an Owner can change an Owner; every workspace keeps an Owner. People in several workspaces switch between them.
   - [ ] Per-project setting "Production pushes require Admin approval".
   - [ ] Audit log of connects/disconnects, pushes, approvals, rollbacks, role and key changes.
 
@@ -153,6 +153,7 @@ Starting plan shape (placeholders to tune):
 - **Acceptance criteria:**
   - [ ] Create access codes (plan, duration, max redemptions, expiry, note); the full code is shown once; list (filter by status, row count shown), see redemptions, revoke (with a confirmation step).
   - [ ] See workspaces, their plan/entitlement, sites, and usage (scans, AI credits); grant or end a manual entitlement.
+  - [ ] Reset a user's two-step verification (after confirming their identity out of band); audited.
   - [ ] Every admin action is written to the audit log; admin routes check the allowlist on the server.
 
 ## Out of scope for v1

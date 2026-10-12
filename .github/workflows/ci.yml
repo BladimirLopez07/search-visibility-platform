@@ -30,6 +30,7 @@ jobs:
           eval "$(supabase status -o env)"
           echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
           echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY" >> "$GITHUB_ENV"
+          echo "SUPABASE_SECRET_KEY=$SECRET_KEY" >> "$GITHUB_ENV"
           echo "NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=false" >> "$GITHUB_ENV"
       - run: pnpm --filter @svp/web exec playwright install --with-deps chromium
       - run: pnpm --filter @svp/web e2e
