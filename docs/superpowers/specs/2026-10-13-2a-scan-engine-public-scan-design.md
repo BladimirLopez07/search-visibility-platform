@@ -64,7 +64,7 @@ Facts store short strings only (titles, headings, first-paragraph excerpts cappe
 
 | Tier | Meaning | Weight range |
 |---|---|---|
-| established | Documented by Google, Bing, or the AI platforms themselves | 3–10 |
+| established | Documented by Google, Bing, or the AI platforms themselves | 2–10 |
 | likely | Good evidence: peer-reviewed study or an official platform statement, not documentation | 2–5 |
 | emerging | Plausible, unproven; labelled "emerging" in the UI | ≤ 1 |
 | info | Shown for context, never scored | 0 |
