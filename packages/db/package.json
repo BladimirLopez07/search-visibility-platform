@@ -12,6 +12,7 @@
     "seed": "tsx src/scripts/seed.ts",
     "make-admin": "tsx src/scripts/make-admin.ts",
     "e2e-seed": "tsx src/scripts/e2e-seed.ts",
+    "e2e-clear-scans": "tsx src/scripts/e2e-clear-scans.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
