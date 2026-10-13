@@ -1,0 +1,93 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`rules v1 on the fixture site > finds the problems planted in the fixture, and only real ones 1`] = `
+{
+  "issues": [
+    [
+      "seo.status_ok",
+      40,
+      1,
+    ],
+    [
+      "seo.indexable",
+      40,
+      1,
+    ],
+    [
+      "geo.text_in_html",
+      19.3,
+      3,
+    ],
+    [
+      "seo.https",
+      18,
+      0,
+    ],
+    [
+      "aeo.content_in_html",
+      17.6,
+      3,
+    ],
+    [
+      "aeo.schema_page_type",
+      7,
+      2,
+    ],
+    [
+      "geo.freshness",
+      6.4,
+      2,
+    ],
+    [
+      "aeo.answer_first",
+      4.4,
+      1,
+    ],
+    [
+      "aeo.faq_markup",
+      1.5,
+      2,
+    ],
+    [
+      "seo.viewport",
+      1.2,
+      1,
+    ],
+    [
+      "seo.meta_description",
+      1,
+      1,
+    ],
+    [
+      "seo.lang",
+      0.7,
+      1,
+    ],
+    [
+      "seo.h1_single",
+      0.6,
+      1,
+    ],
+    [
+      "seo.image_alt",
+      0.5,
+      1,
+    ],
+    [
+      "seo.heading_order",
+      0.5,
+      1,
+    ],
+    [
+      "seo.internal_links_ok",
+      0.2,
+      1,
+    ],
+  ],
+  "scores": {
+    "aeo": 36,
+    "geo": 51,
+    "seo": 54,
+  },
+}
+`;
