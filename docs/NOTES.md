@@ -24,7 +24,6 @@ Owner's running notes: things to revisit, research, and ideas. Not requirements:
 - **Recovery codes** (2026-10-08): self-service MFA recovery codes as an alternative to the platform-admin reset.
 
 ## Research
-- **What really moves the score** (2026-10-01): which signals actually add value to a site's overall score for Google, ChatGPT, and other search/answer engines. Base scoring weights on it. Do this during the scoring engine design.
 - **Post types worth improving** (2026-10-01): which post types (pages, blog posts, products, custom post types) matter most, so the app can pick sensible scan defaults and suggest which ones to improve.
 
 ## Design input (for `/impeccable shape`)

@@ -34,6 +34,8 @@ Every account is a **workspace** (a company or agency). Roles are checked on the
   - [ ] No AI is used; raw HTML only (no headless rendering).
   - [ ] Rate-limited per IP and per account; Cloudflare Turnstile required when logged out.
   - [ ] Crawler respects robots.txt and refuses private/internal addresses (SSRF protection).
+  - [ ] Results live at a private, unguessable link (not indexed by search engines), kept 30 days; a repeat scan of the same site within an hour reuses the recent result. Signed out: three scores and the top 5 issues; signed in: all issues.
+  - [ ] Scores are labelled as **readiness** (what the site controls), never as a ranking or citation prediction.
 
 ### 3. Connect a WordPress site as an environment of a project
 - **Who:** Owner/Admin
@@ -53,6 +55,7 @@ Every account is a **workspace** (a company or agency). Roles are checked on the
   - [ ] Site and per-page SEO, AEO, GEO scores (0–100), each traceable to individual weighted checks the user can open.
   - [ ] Check weights live in a versioned config; scans record the scoring version; a version change is marked on charts and never triggers a "score dropped" alert.
   - [ ] Unproven GEO signals (e.g. `llms.txt`) are labelled "emerging" and weighted lightly.
+  - [ ] Blocking AI *training* bots (GPTBot, ClaudeBot, Google-Extended, etc.) costs no points and is shown as information; only blocking AI *search* bots (OAI-SearchBot, Claude-SearchBot, PerplexityBot) lowers GEO readiness.
   - [ ] A partial scan is marked incomplete and does not trigger drop alerts.
   - [ ] Score drops and new critical issues trigger email + in-app alerts.### 5. Business Profile
 - **Who:** Owner/Admin/Editor
@@ -212,6 +215,6 @@ Starting plan shape (placeholders to tune):
 - Product name (owner).
 - Final prices, plan limits, add-on prices, trial on/off (owner, after measuring costs in testing).
 - Which AI models for Business Profile and bulk suggestions (ADR-0006 stays Proposed until models are compared on sample sites for cost and quality).
-- Exact SEO/AEO/GEO checks and starting weights (defined during scoring engine design; tuned in testing).
+- SEO/AEO/GEO check weights: starting list and weights defined in `docs/superpowers/specs/2026-10-13-2a-scan-engine-public-scan-design.md` §5; calibrated on ~20 sites before testers, then tuned in testing.
 - Plan structure, signal research, and post-type defaults: see `docs/NOTES.md`.
 - Expect changes from tester feedback; update this file when scope changes.
