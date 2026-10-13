@@ -6,3 +6,6 @@ export * from "./workspaces/rules";
 export * from "./plans/rules";
 export * from "./access-codes/rules";
 export * from "./public-scans/rules";
+export * from "./scoring/facts";
+export * from "./scoring/types";
+export * from "./scoring/urls";
