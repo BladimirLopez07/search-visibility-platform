@@ -12,6 +12,8 @@
   "dependencies": {
     "@sentry/node": "^11.2.0",
     "@svp/core": "workspace:*",
+    "@svp/crawler": "workspace:*",
+    "@svp/db": "workspace:*",
     "pg-boss": "^12.35.1"
   },
   "devDependencies": {

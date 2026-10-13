@@ -1,0 +1,26 @@
+{
+  "name": "@svp/crawler",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "scan": "tsx src/cli.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@svp/core": "workspace:*",
+    "cheerio": "^1.2.0",
+    "ipaddr.js": "^2.5.0",
+    "robots-parser": "^3.0.1",
+    "undici": "^8.11.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "tsx": "^4.23.15",
+    "vitest": "^5.0.3"
+  }
+}
