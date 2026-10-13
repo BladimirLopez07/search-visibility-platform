@@ -5,3 +5,4 @@ export * from "./observability";
 export * from "./workspaces/rules";
 export * from "./plans/rules";
 export * from "./access-codes/rules";
+export * from "./public-scans/rules";
