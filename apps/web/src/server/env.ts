@@ -1,3 +1,4 @@
+import { loopbackPortsFromEnv } from "@svp/core";
 import { z } from "zod";
 
 const serverEnvSchema = z.object({
@@ -6,6 +7,12 @@ const serverEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
   // Server-only (Auth Admin API). Never expose with a NEXT_PUBLIC_ prefix.
   SUPABASE_SECRET_KEY: z.string().min(1),
+  // Cloudflare Turnstile on the public scan form. The site key is public; the secret is server-only.
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().min(1),
+  TURNSTILE_SECRET_KEY: z.string().min(1),
+  APP_STAGE: z.enum(["local", "staging", "production"]).optional(),
+  // Local development and CI only (e2e fixture site); ignored unless APP_STAGE=local.
+  SCAN_ALLOW_LOOPBACK_PORTS: z.string().optional(),
   NEXT_PUBLIC_GOOGLE_AUTH_ENABLED: z
     .enum(["true", "false"])
     .optional()
@@ -32,3 +39,6 @@ export const supabaseUrl = () => serverEnv().NEXT_PUBLIC_SUPABASE_URL;
 export const supabasePublishableKey = () => serverEnv().NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 export const googleAuthEnabled = () => serverEnv().NEXT_PUBLIC_GOOGLE_AUTH_ENABLED;
 export const supabaseSecretKey = () => serverEnv().SUPABASE_SECRET_KEY;
+export const turnstileSiteKey = () => serverEnv().NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+export const turnstileSecretKey = () => serverEnv().TURNSTILE_SECRET_KEY;
+export const scanLoopbackPorts = () => loopbackPortsFromEnv(serverEnv().APP_STAGE, serverEnv().SCAN_ALLOW_LOOPBACK_PORTS);
