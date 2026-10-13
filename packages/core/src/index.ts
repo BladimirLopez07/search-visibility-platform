@@ -10,3 +10,4 @@ export * from "./scoring/facts";
 export * from "./scoring/types";
 export * from "./scoring/urls";
 export * from "./scoring/engine";
+export { RULES_V1 } from "./scoring/rules-v1";
