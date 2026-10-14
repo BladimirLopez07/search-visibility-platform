@@ -79,6 +79,7 @@ export function score(site: SiteFacts, pages: readonly PageFacts[], rules: Rules
       pages: [],
       pageCount: 0,
       pointsToGain: 0,
+      blocker: Boolean(c.scope === "page" && c.blocker),
       example: finding,
     };
     if (url) {

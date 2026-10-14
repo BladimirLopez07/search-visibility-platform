@@ -42,6 +42,8 @@ export type Issue = {
   pageCount: number;
   /** How much the family's site score would rise if this were fixed everywhere. */
   pointsToGain: number;
+  /** The page can't be indexed, so it scores 0 in all three areas; `pointsToGain` then adds up all three. */
+  blocker: boolean;
   example: string;
 };
 export type InfoLine = { checkId: string; title: string; finding: string };

@@ -1,0 +1,28 @@
+import { CRAWLER_BOT } from "@svp/core";
+import type { Metadata } from "next";
+import { PublicShell } from "@/components/shell/public-shell";
+import { PageHeader, Sheet } from "@/components/ui/sheet";
+import { getSession } from "@/server/session";
+
+export const metadata: Metadata = { title: "About our crawler", description: "What SVPBot fetches, how often, and how to block it." };
+
+export default async function BotPage() {
+  const signedIn = Boolean(await getSession());
+  return (
+    <PublicShell signedIn={signedIn}>
+      <PageHeader title={`About ${CRAWLER_BOT}`}>Our crawler reads public web pages when someone asks us to check a site&apos;s search readiness.</PageHeader>
+      <Sheet title="What it fetches" titleId="fetches-heading">
+        <ul className="-m-5 flex flex-col text-sm">
+          <li className="border-b border-rule px-5 py-3">The homepage, robots.txt, the XML sitemap, and /llms.txt.</li>
+          <li className="border-b border-rule px-5 py-3">Up to 10 pages for a free check, found through the homepage&apos;s links and the sitemap.</li>
+          <li className="border-b border-rule px-5 py-3">At most 2 pages at a time, with a pause between batches. Only public pages; never forms or logins.</li>
+          <li className="px-5 py-3">It follows the robots.txt rules for {CRAWLER_BOT} and for all crawlers (*).</li>
+        </ul>
+      </Sheet>
+      <Sheet title="How to block it" titleId="block-heading">
+        <p className="text-sm">Add this to your site&apos;s robots.txt:</p>
+        <pre className="mt-3 overflow-x-auto rounded-md border border-rule bg-sunken px-4 py-3 font-mono text-[13px]">{`User-agent: ${CRAWLER_BOT}\nDisallow: /`}</pre>
+      </Sheet>
+    </PublicShell>
+  );
+}

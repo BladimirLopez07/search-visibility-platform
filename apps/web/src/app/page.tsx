@@ -2,14 +2,9 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Wordmark } from "@/components/shell/app-shell";
+import { ScoreAreas } from "@/components/score-areas";
 import { buttonVariants } from "@/components/ui/button";
 import { getSession } from "@/server/session";
-
-const SCORES = [
-  { name: "SEO", text: "Classic search: titles, links, structure, speed." },
-  { name: "AEO", text: "Answer engines: questions answered first, clean schema." },
-  { name: "GEO", text: "AI search: crawler access, entity clarity, llms.txt." },
-];
 
 export default async function Home() {
   if (await getSession()) redirect("/app");
@@ -26,15 +21,9 @@ export default async function Home() {
           <Link href="/sign-in" className={buttonVariants({ size: "lg", className: "mt-2 w-fit" })}>
             Get started <ArrowRight aria-hidden className="size-4" strokeWidth={2} />
           </Link>
+          <Link href="/scan" className="w-fit text-sm font-medium text-accent underline hover:text-accent-hover">Or check a site&apos;s readiness for free</Link>
         </div>
-        <dl className="grid border-t border-rule sm:grid-cols-3">
-          {SCORES.map((s) => (
-            <div key={s.name} className="flex flex-col gap-1 border-b border-rule py-4 sm:border-b-0 sm:py-5 sm:pr-6 sm:not-first:border-l sm:not-first:pl-6">
-              <dt className="text-sm font-semibold text-ink">{s.name}</dt>
-              <dd className="text-sm text-muted">{s.text}</dd>
-            </div>
-          ))}
-        </dl>
+        <ScoreAreas />
       </main>
     </div>
   );

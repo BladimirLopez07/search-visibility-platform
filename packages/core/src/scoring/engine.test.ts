@@ -39,7 +39,8 @@ describe("score()", () => {
     expect(r.pages[1]?.checks).toEqual([{ id: "status", value: 0, finding: "Responds 404" }]);
     expect(r.scores).toEqual({ seo: 38, aeo: 50, geo: 50 });
     const issue = r.issues.find((i) => i.checkId === "status");
-    expect(issue).toMatchObject({ pageCount: 1, pages: ["https://example.com/gone"], pointsToGain: 150, example: "Responds 404" });
+    expect(issue).toMatchObject({ pageCount: 1, pages: ["https://example.com/gone"], pointsToGain: 150, example: "Responds 404", blocker: true });
+    expect(r.issues.filter((i) => i.checkId !== "status").every((i) => i.blocker === false)).toBe(true);
   });
 
   it("ranks issues by points to gain, then severity", () => {
