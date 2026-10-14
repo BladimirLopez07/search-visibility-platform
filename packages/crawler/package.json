@@ -8,6 +8,7 @@
   },
   "scripts": {
     "scan": "tsx src/cli.ts",
+    "fixture-site": "tsx test/serve-fixture.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
