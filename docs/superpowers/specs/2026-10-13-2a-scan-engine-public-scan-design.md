@@ -24,7 +24,7 @@ Follows ADR-0015 (feature folders) and ADR-0016 (scale rules).
 |---|---|---|---|
 | Crawler | `packages/crawler` (new package) | Safe fetching, robots.txt, page selection, HTML → **facts**. I/O only; knows nothing about scores. | undici, cheerio, robots-parser (ADR-0010) |
 | Scoring engine | `packages/core/src/scoring/` | Pure function `score(siteFacts, pageFacts[], rules) → ScanResult`. No I/O. | facts types (exported by core) |
-| Rules v1 | `packages/core/src/scoring/rules-v1.ts` | Every check: id, family, tier, weight, severity, applicability, evaluator, "why it matters", fix text. | — |
+| Rules v1 | `packages/core/src/scoring/rules-v1/` (one file per family) | Every check: id, family, tier, weight, severity, applicability, evaluator, "why it matters", fix text. | — |
 | Public scans data | `packages/db/src/public-scans/` | `public_scans` table and services (create, reuse lookup, progress, finish, fail, read, purge, sweep). | db client |
 | Worker jobs | `apps/worker/src/jobs/public-scan.ts`, `public-scan-maintenance.ts` | Run crawl → score → store with progress; daily purge; stuck-scan sweep. | crawler, core, db |
 | Web | `apps/web/src/app/scan/` (`page.tsx`, `actions.ts`, `[id]/page.tsx`), `app/api/public-scans/[id]/route.ts`, `app/bot/page.tsx` | Form with Turnstile, server action (validate, rate-limit, reuse, enqueue), results page with polling, status endpoint, bot info page. | db, core, Turnstile |
@@ -57,7 +57,7 @@ Facts store short strings only (titles, headings, first-paragraph excerpts cappe
 - **Site score per family** = 30% site-level checks of that family + 70% mean page score. When a family has no site-level checks (AEO), site score = mean page score.
 - **Blockers:** a page that is not indexable (status ≠ 200, `noindex`, or disallowed for Googlebot) scores **0 in all three families** and produces one issue that explains why; its other checks are not evaluated. The user sees the cause, not 20 consequences.
 - **Info lines** (`weight: 0`, tier `info`): shown, never scored.
-- **Issues:** one per failing/partial check, aggregated across pages: `checkId`, `family`, `severity` (critical / warning / notice), affected pages, **points to gain** = weight × (1 − value) summed over pages, normalized to the family's score scale. Sorted by points to gain; ties by severity.
+- **Issues:** one per failing/partial check, aggregated across pages: `checkId`, `family`, `severity` (critical / warning / notice), affected pages, **points to gain** = weight × (1 − value) summed over pages, normalized to the family's score scale. Sorted by points to gain; ties by severity. Issues also carry their check's evidence tier (shown as an "Emerging" tag) and a `blocker` flag: a blocker's points to gain add up all three families, so the report says "Affects all three scores" instead of naming one.
 - **Scoring version** (`"v1"`) is stored with every result.
 
 ### 4.2 Weights by evidence tier
@@ -175,7 +175,7 @@ Page type for applicability ("article" vs other) comes from JSON-LD type, `og:ty
 | `error` | text null | error code |
 | `created_at`, `started_at`, `finished_at` | timestamptz | |
 
-- Indexes: `(origin, created_at desc)` for reuse; `(created_at)` for purge; `(user_id)` (FK set-null rule, ADR-0016); `(status, started_at)` for the sweep.
+- Indexes: `(origin, created_at desc)` for reuse; `(created_at)` for purge; `(user_id)` (FK set-null rule, ADR-0016); `(status, created_at)` for the sweep (stuck scans are found by creation time).
 - **RLS on, no policies**: unreadable through the Supabase REST API. All reads via `@svp/db` services, by id.
 - **Retention:** daily worker cron deletes rows older than 30 days. Sweep every 5 minutes marks `queued`/`running` rows older than 3 minutes as `failed` (`internal`).
 - `packages/db/src/indexes.test.ts`: `public_scans` is registered as non-tenant; FK index rule applies.
