@@ -41,4 +41,6 @@ export const googleAuthEnabled = () => serverEnv().NEXT_PUBLIC_GOOGLE_AUTH_ENABL
 export const supabaseSecretKey = () => serverEnv().SUPABASE_SECRET_KEY;
 export const turnstileSiteKey = () => serverEnv().NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 export const turnstileSecretKey = () => serverEnv().TURNSTILE_SECRET_KEY;
+/** Strict Turnstile checks (hostname, action, no testing keys) everywhere except APP_STAGE=local. */
+export const turnstileStrict = () => serverEnv().APP_STAGE !== "local";
 export const scanLoopbackPorts = () => loopbackPortsFromEnv(serverEnv().APP_STAGE, serverEnv().SCAN_ALLOW_LOOPBACK_PORTS);

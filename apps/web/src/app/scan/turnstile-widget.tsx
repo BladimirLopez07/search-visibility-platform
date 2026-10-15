@@ -1,4 +1,5 @@
 "use client";
+import { PUBLIC_SCAN_TURNSTILE_ACTION } from "@svp/core";
 import { useEffect, useRef, useState } from "react";
 
 type TurnstileApi = { render(el: HTMLElement, opts: Record<string, unknown>): string; reset(id: string): void; remove(id: string): void };
@@ -44,6 +45,7 @@ export function TurnstileWidget({ siteKey, resetKey }: { siteKey: string; resetK
         if (cancelled || !box.current) return;
         widgetId.current = ts.render(box.current, {
           sitekey: siteKey,
+          action: PUBLIC_SCAN_TURNSTILE_ACTION,
           callback: (t: string) => setToken(t),
           "expired-callback": () => setToken(""),
           "error-callback": () => setToken(""),

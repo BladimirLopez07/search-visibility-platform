@@ -1,11 +1,11 @@
 "use server";
-import { normalizeScanOrigin, RULES_V1 } from "@svp/core";
+import { normalizeScanOrigin, PUBLIC_SCAN_TURNSTILE_ACTION, RULES_V1 } from "@svp/core";
 import { consumeRateLimit, createPublicScan, failPublicScan, findRecentPublicScan } from "@svp/db";
 import { redirect } from "next/navigation";
 import { getDb } from "@/server/db";
-import { scanLoopbackPorts, turnstileSecretKey } from "@/server/env";
+import { scanLoopbackPorts, turnstileSecretKey, turnstileStrict } from "@/server/env";
 import { enqueuePublicScan } from "@/server/queue";
-import { clientIp, clientIpHash } from "@/server/request";
+import { clientIp, clientIpHash, requestHostname } from "@/server/request";
 import { getSession } from "@/server/session";
 import { verifyTurnstile } from "@/server/turnstile";
 import { FORM_MESSAGES } from "./messages";
@@ -19,7 +19,8 @@ export async function startPublicScanAction(_prev: ScanFormState, formData: Form
 
   // Signed-out visitors prove they're human; signed-in users are limited by account instead.
   if (!session) {
-    const human = await verifyTurnstile(String(formData.get("turnstileToken") ?? ""), await clientIp(), { secret: turnstileSecretKey() });
+    const expect = turnstileStrict() ? { hostname: await requestHostname(), action: PUBLIC_SCAN_TURNSTILE_ACTION } : undefined;
+    const human = await verifyTurnstile(String(formData.get("turnstileToken") ?? ""), await clientIp(), { secret: turnstileSecretKey(), expect });
     if (!human) return { message: FORM_MESSAGES.captcha, url: typed };
   }
 
