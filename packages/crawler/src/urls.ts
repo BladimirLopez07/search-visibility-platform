@@ -12,8 +12,11 @@ export function resolveUrl(href: string, base: string): string | null {
   }
 }
 
-/** Pages only: no query-string variants (filters, tracking, pagination) and no files. */
+/** Endpoints that aren't pages: Cloudflare's helpers, the WordPress admin and API, and feeds. */
+const SYSTEM_PATHS = /^\/(?:cdn-cgi|wp-admin|wp-json)(?:\/|$)|\/feed\/?$/i;
+
+/** Pages only: no query-string variants (filters, tracking, pagination), no files, no system endpoints. */
 export function isCrawlable(input: string): boolean {
   const url = new URL(input);
-  return !url.search && !FILE_EXTENSIONS.test(url.pathname);
+  return !url.search && !FILE_EXTENSIONS.test(url.pathname) && !SYSTEM_PATHS.test(url.pathname);
 }

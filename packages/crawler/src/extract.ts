@@ -36,11 +36,20 @@ export function extractPage(html: string, input: ExtractInput): { facts: PageFac
   const headings = headingEls.map((el) => ({ level: Number(String($(el).prop("tagName")).slice(1)), text: collapse($(el).text()).slice(0, 200) }));
   const questionIdx = headings.flatMap((h, i) => (QUESTION.test(h.text) ? [i] : []));
 
+  // The first non-empty paragraph after a heading in reading order, before the next heading. Not just siblings:
+  // themes and page builders often wrap the heading and the text in different elements.
+  const flow = $(`${HEADINGS}, p`).toArray();
   const answerParagraphWords: number[] = [];
-  for (const el of [$("h1").first(), ...questionIdx.map((i) => $(headingEls[i]!))]) {
-    if (!el.length) continue;
-    const p = el.nextAll().slice(0, 3).filter("p").first();
-    if (p.length) answerParagraphWords.push(countWords(p.text()));
+  for (const heading of [$("h1").first().get(0), ...questionIdx.map((i) => headingEls[i])]) {
+    if (!heading) continue;
+    for (const el of flow.slice(flow.indexOf(heading) + 1)) {
+      if (el.tagName !== "p") break;
+      const words = countWords($(el).text());
+      if (words > 0) {
+        answerParagraphWords.push(words);
+        break;
+      }
+    }
   }
 
   // Main text: drop chrome and code, separate block text so words don't run together.

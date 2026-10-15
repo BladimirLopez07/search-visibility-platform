@@ -50,5 +50,10 @@ describe("URL helpers", () => {
     expect(isCrawlable("https://example.com/about")).toBe(true);
     expect(isCrawlable("https://example.com/brochure.pdf")).toBe(false);
     expect(isCrawlable("https://example.com/?p=12")).toBe(false);
+    // Calibration 2026-10-14: Cloudflare's email-protection link was scanned as a broken page.
+    for (const path of ["/cdn-cgi/l/email-protection", "/wp-admin/", "/wp-json/wp/v2/posts", "/feed/", "/blog/feed"]) {
+      expect(isCrawlable(`https://example.com${path}`), path).toBe(false);
+    }
+    expect(isCrawlable("https://example.com/feedback")).toBe(true);
   });
 });

@@ -55,6 +55,18 @@ describe("extractPage()", () => {
     expect(facts.listsAndTables).toBe(1);
   });
 
+  // Calibration 2026-10-14: MDN, page builders, and many themes wrap the text after a heading in its own section.
+  it("finds the answer paragraph when the heading and text sit in different wrappers", () => {
+    const wrapped = extractPage(
+      `<main><div class="header"><h1>HTML basics</h1></div><section><p></p><p>HTML is the markup language that structures every web page.</p></section>
+       <h2>What is a tag?</h2><div class="wp-block-group"><p>A tag marks where an element starts or ends.</p></div>
+       <h2>Is CSS required?</h2><h3>Short answer</h3><p>No.</p></main>`,
+      input,
+    ).facts;
+    // The H1 and the first question get their paragraphs; the second question is followed by another heading.
+    expect(wrapped.answerParagraphWords).toEqual([10, 9]);
+  });
+
   it("reads JSON-LD, including @graph, and counts blocks that don't parse", () => {
     expect(facts.jsonLd.types).toEqual(expect.arrayContaining(["BlogPosting", "Organization"]));
     expect(facts.jsonLd.parseErrors).toBe(1);
