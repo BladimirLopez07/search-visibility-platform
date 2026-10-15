@@ -16,7 +16,10 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n ==
 export const LONG_FORM_WORDS = 300;
 
 const ARTICLE_TYPES = ["Article", "BlogPosting", "NewsArticle", "TechArticle", "Report"];
-export const isArticle = (p: PageFacts) => p.ogType === "article" || p.jsonLd.types.some((t) => ARTICLE_TYPES.includes(t));
+const PAGE_TYPES = [...ARTICLE_TYPES, "WebPage", "AboutPage", "ContactPage", "CollectionPage", "ItemPage", "ProfilePage", "FAQPage", "SearchResultsPage"];
+/** Structured data that names the page's type wins over og:type: Yoast sets og:type "article" on every WordPress page. */
+export const isArticle = (p: PageFacts) =>
+  p.jsonLd.types.some((t) => PAGE_TYPES.includes(t)) ? p.jsonLd.types.some((t) => ARTICLE_TYPES.includes(t)) : p.ogType === "article";
 
 const MEANINGFUL_TYPES = [
   ...ARTICLE_TYPES,

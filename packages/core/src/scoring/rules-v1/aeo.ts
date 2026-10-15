@@ -7,13 +7,13 @@ const ANSWER_MAX_WORDS = 60;
 export const AEO_CHECKS: readonly Check[] = [
   pageCheck({
     id: "aeo.content_in_html", family: "aeo", tier: "established", weight: 10, severity: "critical",
-    title: "Little or no text in the page's HTML",
-    why: "Answer engines read the HTML as delivered; text that only appears after JavaScript runs may never be seen.",
-    fix: "Render the main content on the server (WordPress does by default; check page builders and JavaScript widgets).",
+    title: "Little text for answer engines to use",
+    why: "Answer engines quote the text in the HTML as delivered. A page with little text gives them nothing to use, and text that only appears after JavaScript runs may never be seen.",
+    fix: "Add useful text that answers what visitors come for. If the page shows much more text in a browser, render it on the server (WordPress does by default; check page builders and JavaScript widgets).",
     evaluate: ({ page }) =>
       page.wordCount >= MIN_WORDS
         ? pass(`${page.wordCount} words of text in the HTML`)
-        : partial(page.wordCount / MIN_WORDS, `Only ${plural(page.wordCount, "word")} of text in the HTML; content may depend on JavaScript`),
+        : partial(page.wordCount / MIN_WORDS, `Only ${plural(page.wordCount, "word")} of text in the HTML`),
   }),
   pageCheck({
     id: "aeo.question_headings", family: "aeo", tier: "likely", weight: 4, severity: "notice",

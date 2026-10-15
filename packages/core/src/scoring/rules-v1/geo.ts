@@ -49,9 +49,9 @@ export const GEO_CHECKS: readonly Check[] = [
   }),
   pageCheck({
     id: "geo.text_in_html", family: "geo", tier: "established", weight: 8, severity: "critical",
-    title: "AI crawlers can't see the page's text",
-    why: "The crawlers behind ChatGPT, Claude, and Perplexity don't run JavaScript. Text that needs JavaScript is invisible to them.",
-    fix: "Make sure the main content is in the HTML the server sends (check page builders and JavaScript widgets).",
+    title: "Little text AI crawlers can read",
+    why: "The crawlers behind ChatGPT, Claude, and Perplexity read only the HTML and don't run JavaScript. With little text there, they have nothing to cite.",
+    fix: "Add substantive text to the page. If it shows much more text in a browser, make sure that content is in the HTML the server sends (check page builders and JavaScript widgets).",
     evaluate: ({ page }) =>
       page.wordCount >= MIN_WORDS
         ? pass(`${page.wordCount} words visible without JavaScript`)

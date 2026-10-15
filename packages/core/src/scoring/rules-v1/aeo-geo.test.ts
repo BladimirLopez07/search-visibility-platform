@@ -58,6 +58,9 @@ describe("GEO checks", () => {
     ["geo.author", { ...article, author: null }, 0],
     ["geo.author", { ...article, author: "Jordan Lee" }, 1],
     ["geo.author", { isHomepage: false, url: "https://example.com/services" }, null],
+    // Yoast marks every WordPress page og:type "article"; its structured data says WebPage, and that wins.
+    ["geo.author", { ...article, author: null, jsonLd: { types: ["WebPage", "Organization"], parseErrors: 0, organization: null } }, null],
+    ["geo.author", { ...article, author: null, jsonLd: { types: ["Article", "WebPage"], parseErrors: 0, organization: null } }, 0],
   ] as const)("%s %j → %s", (id, over, expected) => {
     expect(evalPage(id, over as Partial<PageFacts>).value).toBe(expected);
   });
@@ -80,5 +83,18 @@ describe("GEO checks", () => {
     const blocked = evalSite("geo.training_bots", { aiTrainingBots: { GPTBot: false, ClaudeBot: false, "Google-Extended": true, "Applebot-Extended": true, CCBot: true } });
     expect(blocked).toEqual({ value: null, finding: "robots.txt blocks AI training bots: GPTBot, ClaudeBot. This doesn't affect AI search answers." });
     expect(evalSite("geo.llms_txt").value).toBeNull();
+  });
+});
+
+describe("short pages", () => {
+  // A short page isn't evidence of JavaScript rendering (calibration 2026-10-14: video posts on streaming.gt).
+  it("say the page has little text without blaming JavaScript", () => {
+    for (const id of ["aeo.content_in_html", "geo.text_in_html"]) {
+      const check = ALL.find((c) => c.id === id)!;
+      const { finding } = evalPage(id, { wordCount: 60 });
+      expect(finding).toMatch(/60 words/);
+      expect(`${check.title} ${finding}`).not.toMatch(/can't see|may depend on JavaScript/);
+      expect(check.why).toMatch(/JavaScript/);
+    }
   });
 });
