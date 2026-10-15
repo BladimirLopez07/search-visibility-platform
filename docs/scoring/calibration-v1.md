@@ -28,6 +28,8 @@ Before = first run on rules as built. After = final run with every fix below. Gr
 | Ordinary | magnetica.shop | WooCommerce | blocked (403) | blocked (403) | 0 |
 | Weak | weaversolutionsgt.com | — | blocked (403) | blocked (403) | 0 |
 
+Second batch of weak candidates (owner, 2026-10-14): novaaesthetics.com scored 95 / 81 / 100 (10 pages; small, real findings: 202-character meta descriptions, heading skips, few question headings), so our scan doesn't confirm it as weak. akeso.org, eastatlanticmedical.com, and visionwer.com were blocked (403).
+
 Group averages after tuning: strong 95.8 / 83.8 / 87.9; ordinary 91.0 / 80.2 / 78.8; weak 91.5 / 84.5 / 79.0.
 
 **Reading:** strong sites now lead ordinary ones on all three scores. The two weak sites don't score lower than ordinary ones, for explainable reasons: bigredes.com was picked as weak for being slow (JavaScript effects), and speed isn't measured in v1 (Core Web Vitals arrive with PageSpeed); wab.com.gt's real problems (no meta descriptions on 9 of 10 pages, no H1 on 5, 192-character titles) are all reported but only move SEO to 87 (see open items). rmcad.edu (owner: ordinary) scores like a strong site; it is a large, well-maintained university site.
@@ -63,7 +65,7 @@ Semrush Site Audit, free plan, 2026-10-14: Site Health 90, AI Search Health 89. 
 
 ## Known limitations still open
 
-- **Firewalls block SVPBot.** 3 of 18 sites (Cloudflare bot protection and a host firewall) answer 403 to our crawler and 200 to browsers. Owner decision (2026-10-14): stay an honest, named bot. The scan now reports `blocked_by_site` and tells the owner to allow SVPBot (16a8675); connected sites will scan through the plugin (2B); apply to Cloudflare Verified Bots at launch (`docs/NOTES.md`).
+- **Firewalls block SVPBot.** 6 of 22 sites: two behind Cloudflare bot protection, and four on the same SiteGround server (35.215.66.252), whose anti-bot system refuses unknown crawlers. SiteGround is common for WordPress agencies in the region, so this will hit real users. answer 403 to our crawler and 200 to browsers. Owner decision (2026-10-14): stay an honest, named bot. The scan now reports `blocked_by_site` and tells the owner to allow SVPBot (16a8675); connected sites will scan through the plugin (2B); apply to Cloudflare Verified Bots at launch (`docs/NOTES.md`).
 - **SEO scores bunch high (83–99).** Infrastructure checks (HTTPS, viewport, language, sitemap, canonical, status) pass on almost every WordPress site, so content-level SEO problems move the score only a few points. The issue list is accurate; the number discriminates weakly. Owner decision (2026-10-14): keep v1 weights; revisit with tester data, more owner-picked weak sites, and the owner's planned fictional site with known, planted problems.
 - **Speed isn't measured** (Core Web Vitals come with the PageSpeed integration).
 - **Slow sites get partial samples** (wpbeginner.com: 7 of 10 pages at ~4 s per page).
