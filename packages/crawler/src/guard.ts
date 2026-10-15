@@ -18,6 +18,8 @@ export type GuardOptions = {
 };
 
 const defaultResolve: Resolver = (hostname) => dnsLookup(hostname, { all: true, verbatim: true });
+// Deprecated IPv4-compatible IPv6 (::a.b.c.d): never a real public address, and it can carry a private IPv4.
+const IPV4_COMPATIBLE = ipaddr.parseCIDR("::/96");
 const loopbackAllowed = (opts: GuardOptions) => (opts.allowLoopbackPorts?.length ?? 0) > 0;
 
 /** Only globally routable unicast addresses; IPv4-mapped IPv6 is judged as the IPv4 it carries. */
@@ -26,6 +28,7 @@ export function isAllowedAddress(ip: string, allowLoopback = false): boolean {
   let addr = ipaddr.parse(ip);
   if (addr.kind() === "ipv6" && (addr as ipaddr.IPv6).isIPv4MappedAddress()) addr = (addr as ipaddr.IPv6).toIPv4Address();
   const range = addr.range();
+  if (addr.kind() === "ipv6" && range === "unicast" && (addr as ipaddr.IPv6).match(IPV4_COMPATIBLE)) return false;
   return range === "unicast" || (allowLoopback && range === "loopback");
 }
 
