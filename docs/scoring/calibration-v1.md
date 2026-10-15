@@ -63,8 +63,8 @@ Semrush Site Audit, free plan, 2026-10-14: Site Health 90, AI Search Health 89. 
 
 ## Known limitations still open
 
-- **Firewalls block SVPBot.** 3 of 18 sites (Cloudflare bot protection and a host firewall) answer 403 to our crawler and 200 to browsers. The scan reports "unreachable", which is misleading. Decision pending with the owner (see below).
-- **SEO scores bunch high (83–99).** Infrastructure checks (HTTPS, viewport, language, sitemap, canonical, status) pass on almost every WordPress site, so content-level SEO problems move the score only a few points. The issue list is accurate; the number discriminates weakly. Revisit with tester data before changing weights.
+- **Firewalls block SVPBot.** 3 of 18 sites (Cloudflare bot protection and a host firewall) answer 403 to our crawler and 200 to browsers. Owner decision (2026-10-14): stay an honest, named bot. The scan now reports `blocked_by_site` and tells the owner to allow SVPBot (16a8675); connected sites will scan through the plugin (2B); apply to Cloudflare Verified Bots at launch (`docs/NOTES.md`).
+- **SEO scores bunch high (83–99).** Infrastructure checks (HTTPS, viewport, language, sitemap, canonical, status) pass on almost every WordPress site, so content-level SEO problems move the score only a few points. The issue list is accurate; the number discriminates weakly. Owner decision (2026-10-14): keep v1 weights; revisit with tester data, more owner-picked weak sites, and the owner's planned fictional site with known, planted problems.
 - **Speed isn't measured** (Core Web Vitals come with the PageSpeed integration).
 - **Slow sites get partial samples** (wpbeginner.com: 7 of 10 pages at ~4 s per page).
 - **AEO "answer first" and "question headings" are heuristics** (tier "likely"); they now behave sensibly on English and Spanish pages but remain the least certain checks.
