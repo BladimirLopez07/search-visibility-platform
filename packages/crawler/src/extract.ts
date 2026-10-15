@@ -5,7 +5,9 @@ import { resolveUrl } from "./urls";
 export type ExtractInput = { url: string; finalUrl: string; status: number; isHomepage: boolean; xRobotsTag: string | null };
 export type ExtractedLink = { url: string; inNav: boolean };
 
-const QUESTION = /\?\s*$|^(?:who|what|when|where|why|how|which|can|could|does|do|is|are|should|will|would)\b/i;
+// English and Spanish question openers. A lookahead, not \b: \b doesn't treat accented letters as part of a word.
+const QUESTION =
+  /\?\s*$|^¿|^(?:who|what|when|where|why|how|which|can|could|does|do|is|are|should|will|would|qu[ée]|c[óo]mo|cu[áa]ndo|d[óo]nde|por qu[ée]|cu[áa]l(?:es)?|cu[áa]nt[oa]s?|qui[ée]n(?:es)?|puedo|debo)(?=[\s,:]|$)/i;
 /** Currency amounts, percentages, numbers with thousands separators, decimals. */
 const STATISTIC = /[$€£]\s?\d+(?:[.,]\d+)*|\b\d+(?:[.,]\d+)?\s?%|\b\d{1,3}(?:,\d{3})+\b|\b\d+\.\d+\b/g;
 const HEADINGS = "h1, h2, h3, h4, h5, h6";

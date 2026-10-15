@@ -55,6 +55,15 @@ describe("extractPage()", () => {
     expect(facts.listsAndTables).toBe(1);
   });
 
+  // Calibration 2026-10-14: our first users are in Guatemala, so Spanish question headings count too.
+  it("recognizes Spanish question headings", () => {
+    const es = extractPage(
+      "<main><h2>¿Cuánto cuesta una página web?</h2><h2>Cómo elegir un hosting</h2><h2>Por qué elegirnos</h2><h2>Comodidad garantizada</h2><h2>Nuestros servicios</h2></main>",
+      input,
+    ).facts;
+    expect(es.questionHeadings).toEqual(["¿Cuánto cuesta una página web?", "Cómo elegir un hosting", "Por qué elegirnos"]);
+  });
+
   // Calibration 2026-10-14: MDN, page builders, and many themes wrap the text after a heading in its own section.
   it("finds the answer paragraph when the heading and text sit in different wrappers", () => {
     const wrapped = extractPage(
