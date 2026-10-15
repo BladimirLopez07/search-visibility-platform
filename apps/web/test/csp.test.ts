@@ -25,6 +25,10 @@ describe("buildCsp()", () => {
     expect(d["upgrade-insecure-requests"]).toEqual([]);
   });
 
+  it("allows only Cloudflare Turnstile to be framed", () => {
+    expect(directives(buildCsp(base))["frame-src"]).toEqual(["https://challenges.cloudflare.com"]);
+  });
+
   it("lets forms redirect only to Supabase Auth, plus Google when Google sign-in is on", () => {
     expect(directives(buildCsp(base))["form-action"]).toEqual(["'self'", "https://proj.supabase.co"]);
     expect(directives(buildCsp({ ...base, googleAuth: true }))["form-action"]).toEqual([

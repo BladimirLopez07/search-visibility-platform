@@ -63,8 +63,11 @@ export async function enableTotp(page: Page) {
   await expect(page.getByText("Two-step verification is on and verified for this session.")).toBeVisible();
 }
 
-export async function expectNoA11yViolations(page: Page) {
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+/** `exclude`: third-party widgets we can't change (e.g. the Turnstile iframe). */
+export async function expectNoA11yViolations(page: Page, opts: { exclude?: string[] } = {}) {
+  let builder = new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]);
+  for (const selector of opts.exclude ?? []) builder = builder.exclude(selector);
+  const results = await builder.analyze();
   expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
 }
 
@@ -78,3 +81,8 @@ export function makeAdmin(email: string) {
 }
 
 export const totpCode = (secret: string) => new TOTP({ secret: Secret.fromBase32(secret) }).generate();
+
+/** Forgets public scans of the local fixture site and their rate-limit counters. */
+export function clearPublicScans() {
+  execSync("pnpm --filter @svp/db --silent e2e-clear-scans", { cwd: ROOT, env: { ...process.env, DATABASE_URL: DB } });
+}

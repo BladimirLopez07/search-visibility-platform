@@ -37,7 +37,7 @@ Secrets go into `.env.local` (local, git-ignored) or the host's environment sett
 - [ ] **Google AI Studio** API key → `GOOGLE_AI_API_KEY`. Free tier only for development: prompts may be used to improve Google's products, so use only test sites, never customer data.
 
 ### 6. Cloudflare Turnstile
-- [ ] Cloudflare account → Turnstile → add a widget for `localhost` → site key and secret key. (Can wait until the public scan page is built.)
+- [ ] Cloudflare account → Turnstile → add a widget for the staging domain (and later production) → `NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` in Vercel. Local and CI use Cloudflare's test keys (already in `.env.example`).
 
 ---
 
@@ -67,6 +67,7 @@ Secrets go into `.env.local` (local, git-ignored) or the host's environment sett
 
 ### 11. Railway
 - [ ] Create account, new service from the GitHub repo (`apps/worker`), environment variables, KMS service-account key as a secret variable.
+- [ ] Worker variables: `DATABASE_URL`, `APP_STAGE`, `APP_URL` (the web app's public URL). Never set `SCAN_ALLOW_LOOPBACK_PORTS`.
 
 ### 12. Resend
 - [ ] Create account, add and verify the sending domain (DNS records), create an API key; configure as Supabase Auth custom SMTP.

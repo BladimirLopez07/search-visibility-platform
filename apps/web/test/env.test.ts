@@ -6,6 +6,8 @@ const valid = {
   NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:55321",
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_x",
   SUPABASE_SECRET_KEY: "sb_secret_x",
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
+  TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
 };
 
 describe("parseServerEnv()", () => {
@@ -27,5 +29,12 @@ describe("parseServerEnv()", () => {
 
   it("requires the server-only Supabase secret key", () => {
     expect(() => parseServerEnv({ ...valid, SUPABASE_SECRET_KEY: undefined })).toThrow(/SUPABASE_SECRET_KEY/);
+  });
+
+  it("requires the Turnstile keys and accepts the local scan settings", () => {
+    expect(() => parseServerEnv({ ...valid, TURNSTILE_SECRET_KEY: undefined })).toThrow(/TURNSTILE_SECRET_KEY/);
+    expect(() => parseServerEnv({ ...valid, NEXT_PUBLIC_TURNSTILE_SITE_KEY: undefined })).toThrow(/NEXT_PUBLIC_TURNSTILE_SITE_KEY/);
+    expect(parseServerEnv({ ...valid, APP_STAGE: "local", SCAN_ALLOW_LOOPBACK_PORTS: "4555" })).toMatchObject({ APP_STAGE: "local", SCAN_ALLOW_LOOPBACK_PORTS: "4555" });
+    expect(() => parseServerEnv({ ...valid, APP_STAGE: "prod" })).toThrow(/APP_STAGE/);
   });
 });

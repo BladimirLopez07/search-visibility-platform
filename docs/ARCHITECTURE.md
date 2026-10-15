@@ -74,7 +74,7 @@ Most tables carry `workspace_id` (denormalized) so RLS policies stay simple: "me
 - `business_profiles` (project_id, workspace_id, fields jsonb, field_sources jsonb, detected_by_ai, updated_by)
 
 **Scans and scores**
-- `scoring_configs` (version, config jsonb: checks, weights, severities, fix templates; active)
+- Scoring rules: versioned code in `packages/core/src/scoring/rules-v1/` (owner decision 2026-10-13; no `scoring_configs` table). Every result stores its version.
 - `scans` (environment_id, workspace_id, trigger: manual | scheduled | publish | public, status, scoring_version, pages_found, pages_scanned, incomplete, started_at, finished_at)
 - `pages` (environment_id, workspace_id, url, url_hash, wp_post_id, post_type, editor, last_content_hash)
 - `page_snapshots` (scan_id, page_id, status_code, facts jsonb, content_hash) — partitioned monthly; written only when content_hash changes; retention per ADR-0016
@@ -82,7 +82,7 @@ Most tables carry `workspace_id` (denormalized) so RLS policies stay simple: "me
 - `site_scores` (scan_id, seo, aeo, geo, issue_counts jsonb)
 - `issues` (environment_id, workspace_id, check_id, page_id nullable, severity, status: open | fix_drafted | applied | ignored | resolved, first_seen_scan_id, last_seen_scan_id, ignore_reason)
 - `speed_results` (url_hash, strategy, lab jsonb, field jsonb, fetched_at) — shared cache, not per workspace
-- `public_scans` (id, url, ip_hash, result jsonb, created_at) — anonymous light scans
+- `public_scans` (id, origin, ip_hash, user_id, status: queued | running | done | failed, pages_total, pages_done, scoring_version, result jsonb, error, created_at, started_at, finished_at) — anonymous light scans; not tenant data; RLS on, no policies; kept 30 days
 
 **AI**
 - `ai_provider_keys` (workspace_id, provider, secret_ciphertext 🔒, wrapped_dek 🔒, last4, created_by, last_error)
@@ -179,12 +179,15 @@ Where to change things. Add a row when a feature is added; use the same feature 
 | access-codes (codes, redemptions) | `access-codes/` (generate, hash, normalize) | `access-codes/` | create/list/revoke: `admin/codes/`; redeem: `app/plans/actions.ts` |
 | audit (audit log) | — | `audit/` | written by services, no screen yet |
 | rate-limit | — | `rate-limit/` | used in `(auth)/sign-in/actions.ts`, `app/plans/actions.ts`, `app/settings/security/actions.ts` |
+| scoring (rules v1, engine) | `scoring/` (facts, engine, `rules-v1/`: the grading rules) | — | report: `scan/[id]/scan-results.tsx`; run by the worker |
+| public-scans (anonymous light scans) | `public-scans/` (origin rules, limits, error codes) | `public-scans/` | `scan/`, `scan/[id]/`, `api/public-scans/[id]/`, `bot/`; worker `jobs/public-scan*.ts`; queue `src/server/queue.ts`; Turnstile `src/server/turnstile.ts` |
 | sign-in and MFA | — | (Supabase Auth) | `(auth)/sign-in/`, `auth/callback/`, `auth/sign-out/`, `app/settings/security/`; session: `src/server/session.ts`, `supabase.ts` |
 
 Cross-cutting, not features:
 - `packages/db/src/`: `client.ts` (connection), `rls.ts` (`asUser`), `schema.ts` (re-exports all tables for Drizzle and migrations), `columns.ts`, `scripts/` (CLI: seed, make-admin, e2e-seed); shared test fixtures in `packages/db/test/helpers.ts`.
 - `packages/core/src/`: `errors.ts`, `observability.ts`.
 - `apps/web/src/`: `server/` (env, db handle, session, guards, request), `lib/` (`csp.ts`, `safe-next.ts`, `cn.ts`, `format.ts`), `components/ui` and `components/shell` (design system, DESIGN.md; includes `components/ui/confirm-action.tsx` for irreversible actions and `components/ui/one-time-secret-dialog.tsx` for codes and invite links), `proxy.ts` (session refresh + CSP).
+- `packages/crawler/`: safe fetching (`guard.ts`: SSRF guard; `fetch.ts`), robots/sitemap, HTML → facts (`extract.ts`), `crawl.ts`; `test/fixtures/site` is the shared fixture site (crawler tests, scoring snapshot, e2e); `pnpm --filter @svp/crawler scan <url>` for calibration.
 - Tests: `apps/web/test/` (unit), `apps/web/e2e/` (Playwright; `fixtures.ts` fails on CSP violations).
 
 ## Error handling and logging

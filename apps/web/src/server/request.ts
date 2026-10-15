@@ -1,11 +1,18 @@
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 
+/** The client's IP, for Turnstile verification only. Never stored. */
+export async function clientIp(): Promise<string | null> {
+  const h = await headers();
+  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || null;
+}
+
 /** Hash of the client IP for rate-limit keys (never store raw IPs). */
 export async function clientIpHash(): Promise<string> {
-  const h = await headers();
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
-  return createHash("sha256").update(ip).digest("hex").slice(0, 32);
+  return createHash("sha256")
+    .update((await clientIp()) ?? "unknown")
+    .digest("hex")
+    .slice(0, 32);
 }
 
 /** This deployment's origin, for links shown to the signed-in user (e.g. invite links). */

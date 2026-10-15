@@ -97,7 +97,8 @@
 ### Crawler (ADR-0010)
 - Block private, loopback, link-local, CGNAT, multicast, and cloud-metadata addresses (IPv4 and IPv6), checked at connect time (stops DNS rebinding) and after every redirect. Only `http`/`https`, standard ports.
 - Timeouts, max response size, max redirects, polite concurrency, robots.txt respected, named user agent.
-- Public scans: Turnstile + rate limits per IP hash and per account (ADR-0011).
+- Implemented in `packages/crawler/src/guard.ts`: our own DNS lookup at connect time refuses any non-unicast answer (private, loopback, link-local incl. 169.254.169.254, CGNAT, multicast, ULA, IPv4-mapped); the socket connects to the checked address; IP literals are checked before any request; ports 80/443 only; redirects are followed manually and re-checked per hop (max 5); 10 s / 2 MB per response; 25 s per public scan. Loopback is allowed only when `APP_STAGE=local` and `SCAN_ALLOW_LOOPBACK_PORTS` is set (e2e fixture site); never set in staging or production.
+- Public scans: Turnstile verified server-side for signed-out users; 5/hour per IP hash, 20/hour per user (ADR-0011); results readable only by their random id, `noindex` and `no-referrer`; signed-out pages receive only the top 5 issues.
 
 ### AI (ADR-0006)
 - Page content is untrusted input. AI output is data: validated with Zod, length-capped, sanitized like any user input, never executed or rendered as HTML, and never reaches a live site without a human push.

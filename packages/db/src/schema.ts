@@ -5,3 +5,4 @@ export * from "./plans/schema";
 export * from "./access-codes/schema";
 export * from "./audit/schema";
 export * from "./rate-limit/schema";
+export * from "./public-scans/schema";

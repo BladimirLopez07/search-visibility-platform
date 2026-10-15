@@ -28,7 +28,11 @@
       "passThroughEnv": [
         "DATABASE_URL",
         "NEXT_PUBLIC_*",
-        "CI"
+        "CI",
+        "APP_STAGE",
+        "TURNSTILE_SECRET_KEY",
+        "SCAN_ALLOW_LOOPBACK_PORTS",
+        "APP_URL"
       ]
     }
   }

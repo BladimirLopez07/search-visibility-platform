@@ -9,3 +9,4 @@ export * from "./plans/service";
 export * from "./access-codes/service";
 export * from "./audit/service";
 export * from "./rate-limit/service";
+export * from "./public-scans/service";

@@ -13,6 +13,8 @@ export function buildCsp({ nonce, isDev, supabaseUrl, googleAuth }: CspOptions):
     "font-src 'self'",
     // Supabase is only called from the server; Sentry reports through the same-site /monitoring tunnel.
     "connect-src 'self'",
+    // Cloudflare Turnstile (public scan form) renders in an iframe; its script is loaded by our own trusted code ('strict-dynamic').
+    "frame-src https://challenges.cloudflare.com",
     "object-src 'none'",
     "base-uri 'self'",
     // Without JavaScript, the Google sign-in form redirects through Supabase Auth to Google.
