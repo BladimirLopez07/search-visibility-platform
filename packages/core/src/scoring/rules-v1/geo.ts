@@ -84,12 +84,11 @@ export const GEO_CHECKS: readonly Check[] = [
   }),
   pageCheck({
     id: "geo.freshness", family: "geo", tier: "likely", weight: 3, severity: "notice",
-    title: "No visible date",
+    title: "Article without a date",
     why: "AI systems favor current information; a published or updated date shows the content is fresh.",
-    fix: "Show the published and last-updated dates, and include datePublished/dateModified in the page's structured data.",
+    fix: "Show the published and last-updated dates on articles, and include datePublished/dateModified in their structured data.",
     evaluate: ({ page }) => {
-      if (page.isHomepage) return na("Homepage");
-      if (isListing(page)) return na(LISTING);
+      if (page.isHomepage || !isArticle(page)) return na("Not an article");
       const date = page.modified ?? page.published;
       return date ? pass(`Dated ${date}`) : fail("No visible or structured date");
     },

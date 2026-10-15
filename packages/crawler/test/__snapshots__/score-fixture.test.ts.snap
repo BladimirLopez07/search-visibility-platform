@@ -15,7 +15,7 @@ exports[`rules v1 on the fixture site > finds the problems planted in the fixtur
     ],
     [
       "geo.text_in_html",
-      19.3,
+      23.7,
       3,
     ],
     [
@@ -31,11 +31,6 @@ exports[`rules v1 on the fixture site > finds the problems planted in the fixtur
     [
       "aeo.schema_page_type",
       7,
-      2,
-    ],
-    [
-      "geo.freshness",
-      6.4,
       2,
     ],
     [
@@ -86,7 +81,7 @@ exports[`rules v1 on the fixture site > finds the problems planted in the fixtur
   ],
   "scores": {
     "aeo": 36,
-    "geo": 51,
+    "geo": 53,
     "seo": 54,
   },
 }

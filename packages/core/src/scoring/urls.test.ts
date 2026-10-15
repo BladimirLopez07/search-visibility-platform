@@ -20,12 +20,12 @@ describe("sameSite()", () => {
 
 describe("isListingUrl()", () => {
   it("recognizes archive and index pages that list other pages", () => {
-    for (const u of ["/category/news/", "/tag/seo", "/author/jo/", "/blog/", "/blog/page/2/", "/2024/05/", "/topics/wordpress/", "/es/category/noticias/"]) {
+    for (const u of ["/category/news/", "/tag/seo", "/author/jo/", "/blog/", "/blog/page/2/", "/2024/05/", "/topics/wordpress/", "/es/category/noticias/", "/collections/vitrinas", "/collections/all/", "/product-category/shoes/", "/shop/"]) {
       expect(isListingUrl(`https://example.com${u}`), u).toBe(true);
     }
   });
   it("leaves content pages alone", () => {
-    for (const u of ["/", "/about", "/blog/how-to-scan", "/services/categoryless", "/2024/05/my-post/", "/tags-and-labels-explained"]) {
+    for (const u of ["/", "/about", "/blog/how-to-scan", "/services/categoryless", "/2024/05/my-post/", "/tags-and-labels-explained", "/collections/vitrinas/products/vitrina-2-puertas", "/shop/red-shoes"]) {
       expect(isListingUrl(`https://example.com${u}`), u).toBe(false);
     }
   });

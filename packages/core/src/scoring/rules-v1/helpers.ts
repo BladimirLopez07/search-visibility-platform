@@ -18,9 +18,14 @@ export const LONG_FORM_WORDS = 300;
 
 const ARTICLE_TYPES = ["Article", "BlogPosting", "NewsArticle", "TechArticle", "Report"];
 const PAGE_TYPES = [...ARTICLE_TYPES, "WebPage", "AboutPage", "ContactPage", "CollectionPage", "ItemPage", "ProfilePage", "FAQPage", "SearchResultsPage"];
-/** Structured data that names the page's type wins over og:type: Yoast sets og:type "article" on every WordPress page. */
+/**
+ * Structured data that names the page's type wins over og:type: Yoast sets og:type "article" on every WordPress page.
+ * Without it, og:type "article" counts only with a publish date, since some themes tag every page "article".
+ */
 export const isArticle = (p: PageFacts) =>
-  p.jsonLd.types.some((t) => PAGE_TYPES.includes(t)) ? p.jsonLd.types.some((t) => ARTICLE_TYPES.includes(t)) : p.ogType === "article";
+  p.jsonLd.types.some((t) => PAGE_TYPES.includes(t))
+    ? p.jsonLd.types.some((t) => ARTICLE_TYPES.includes(t))
+    : p.ogType === "article" && p.published !== null;
 
 const MEANINGFUL_TYPES = [
   ...ARTICLE_TYPES,

@@ -16,8 +16,8 @@ export function sameSite(a: string, b: string): boolean {
   }
 }
 
-/** Archive and index pages that mostly list other pages: categories, tags, authors, pagination, date archives, blog indexes. */
-const LISTING_PATH = /\/(?:category|categories|tag|tags|topics?|author|authors|archives?)\/|\/page\/\d+\/?$|\/\d{4}(?:\/\d{2}){0,2}\/?$|^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:blog|news|articles|noticias)\/?$/i;
+/** Pages that mostly list other pages: categories, tags, authors, pagination, date archives, blog indexes, store categories. */
+const LISTING_PATH = /\/(?:category|categories|product-category|tag|tags|topics?|author|authors|archives?)\/|\/collections\/[^/]+\/?$|^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?shop\/?$|\/page\/\d+\/?$|\/\d{4}(?:\/\d{2}){0,2}\/?$|^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:blog|news|articles|noticias)\/?$/i;
 export function isListingUrl(input: string): boolean {
   try {
     return LISTING_PATH.test(new URL(input).pathname);

@@ -17,7 +17,7 @@ function evalSite(id: string, over: Partial<SiteFacts> = {}, homepage: PageFacts
   if (!check || check.scope !== "site") throw new Error(`no site check ${id}`);
   return check.evaluate({ site: makeSite(over), pages: homepage ? [homepage] : [], homepage: homepage ?? undefined });
 }
-const article = { isHomepage: false, url: "https://example.com/blog/post", ogType: "article" } as const;
+const article = { isHomepage: false, url: "https://example.com/blog/post", ogType: "article", published: "2026-01-02" } as const;
 
 describe("AEO checks", () => {
   it.each([
@@ -53,11 +53,16 @@ describe("GEO checks", () => {
     ["geo.citable_facts", { wordCount: 200, statistics: 0 }, null],
     ["geo.outbound_citations", { outboundLinks: 0 }, 0],
     ["geo.freshness", {}, null],
-    ["geo.freshness", { ...article, modified: null, published: null }, 0],
+    ["geo.freshness", { ...article, modified: null, published: null, jsonLd: { types: ["Article"], parseErrors: 0, organization: null } }, 0],
+    // Service, contact, and product pages aren't expected to carry a date (calibration 2026-10-14).
+    ["geo.freshness", { isHomepage: false, url: "https://example.com/services", modified: null, published: null }, null],
     ["geo.freshness", { ...article, published: "2026-01-02" }, 1],
     ["geo.author", { ...article, author: null }, 0],
     ["geo.author", { ...article, author: "Jordan Lee" }, 1],
     ["geo.author", { isHomepage: false, url: "https://example.com/services" }, null],
+    // Without structured data, og:type "article" counts only with a publish date: some themes tag every page "article".
+    ["geo.author", { ...article, author: null, published: null, jsonLd: { types: [], parseErrors: 0, organization: null } }, null],
+    ["geo.author", { ...article, author: null, jsonLd: { types: [], parseErrors: 0, organization: null } }, 0],
     // Yoast marks every WordPress page og:type "article"; its structured data says WebPage, and that wins.
     ["geo.author", { ...article, author: null, jsonLd: { types: ["WebPage", "Organization"], parseErrors: 0, organization: null } }, null],
     ["geo.author", { ...article, author: null, jsonLd: { types: ["Article", "WebPage"], parseErrors: 0, organization: null } }, 0],
