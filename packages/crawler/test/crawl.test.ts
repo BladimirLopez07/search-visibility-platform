@@ -94,6 +94,15 @@ describe("crawlSite() page choice", () => {
 });
 
 describe("crawlSite() failures", () => {
+  // Calibration 2026-10-14: 3 of 18 sites' firewalls answered 403 to SVPBot and 200 to browsers.
+  it("reports a firewall refusal on the homepage as blocked_by_site, not unreachable", async () => {
+    for (const status of [401, 403, 429]) {
+      const server = await startServer({ "/": { status, body: "Forbidden" } });
+      await expect(crawlSite(`${server.origin}/`, options(server.port))).rejects.toMatchObject({ code: "blocked_by_site" });
+      await server.close();
+    }
+  });
+
   it("reports robots_disallowed, not_html, unreachable, and blocked_address", async () => {
     const server = await startServer({
       "/": { body: "<title>hi</title>" },

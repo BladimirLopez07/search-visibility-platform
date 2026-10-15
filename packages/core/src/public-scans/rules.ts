@@ -10,7 +10,8 @@ export const PUBLIC_SCAN_RETENTION_DAYS = 30;
 export const PUBLIC_SCAN_REUSE_MINUTES = 60;
 export const PUBLIC_SCAN_STUCK_MINUTES = 3;
 
-export const PUBLIC_SCAN_ERRORS = ["unreachable", "blocked_address", "robots_disallowed", "not_html", "timeout", "internal"] as const;
+/** `blocked_by_site`: the site's firewall refused our crawler (401/403/429 on the homepage). */
+export const PUBLIC_SCAN_ERRORS = ["unreachable", "blocked_by_site", "blocked_address", "robots_disallowed", "not_html", "timeout", "internal"] as const;
 export type PublicScanError = (typeof PUBLIC_SCAN_ERRORS)[number];
 export const isPublicScanError = (value: string): value is PublicScanError => (PUBLIC_SCAN_ERRORS as readonly string[]).includes(value);
 

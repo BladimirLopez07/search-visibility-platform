@@ -2,6 +2,7 @@ import { isPublicScanError, type PublicScanError } from "@svp/core";
 
 const SCAN_ERRORS: Record<PublicScanError, string> = {
   unreachable: "We couldn't reach this site. Check the address and try again.",
+  blocked_by_site: "This site's firewall blocked our scanner. Allow SVPBot in Cloudflare or your security plugin, then try again.",
   blocked_address: "That address can't be scanned.",
   robots_disallowed: "This site asks crawlers not to visit, so we didn't scan it.",
   not_html: "That address doesn't return a web page.",

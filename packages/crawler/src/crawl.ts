@@ -108,6 +108,8 @@ async function fetchHome(fetcher: Fetcher, url: string): Promise<FetchedResponse
     if (e instanceof FetchError) throw new CrawlError(e.code === "blocked" ? "blocked_address" : e.code === "timeout" ? "timeout" : "unreachable");
     throw e;
   }
+  // Firewalls and bot protection (Cloudflare, security plugins) refuse unknown crawlers while browsers get through.
+  if (res.status === 401 || res.status === 403 || res.status === 429) throw new CrawlError("blocked_by_site");
   if (res.status >= 400) throw new CrawlError("unreachable");
   if (!isHtml(res.contentType) || res.body === null) throw new CrawlError("not_html");
   return res;
