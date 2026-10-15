@@ -1,10 +1,26 @@
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 
-/** The client's IP, for Turnstile verification only. Never stored. */
+/**
+ * The client's IP, for Turnstile and rate-limit keys only. Never stored raw.
+ * Vercel sets x-vercel-forwarded-for itself and overwrites client-sent x-forwarded-for, so neither can be spoofed there;
+ * x-vercel-forwarded-for stays right even if another proxy is ever put in front of Vercel. Other hosts: revisit.
+ */
 export async function clientIp(): Promise<string | null> {
   const h = await headers();
-  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || null;
+  const forwarded = h.get("x-vercel-forwarded-for") ?? h.get("x-forwarded-for");
+  return forwarded?.split(",")[0]?.trim() || h.get("x-real-ip") || null;
+}
+
+/** The hostname (no port) this request was sent to; Vercel only routes our own domains here. */
+export async function requestHostname(): Promise<string> {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost";
+  try {
+    return new URL(`http://${host}`).hostname;
+  } catch {
+    return "";
+  }
 }
 
 /** Hash of the client IP for rate-limit keys (never store raw IPs). */

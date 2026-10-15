@@ -26,6 +26,7 @@ export default async function BotPage() {
           <p>Some firewalls and security plugins block crawlers they don&apos;t know. To let our scan through, allow requests whose user agent contains {CRAWLER_BOT}. It sends:</p>
           <pre className="overflow-x-auto rounded-md border border-rule bg-sunken px-4 py-3 font-mono text-[13px] whitespace-pre-wrap break-all">{`Mozilla/5.0 (compatible; ${CRAWLER_BOT}/1.0; +${botUrl})`}</pre>
           <p className="text-muted">In Cloudflare, add a WAF custom rule that skips bot protection when the user agent contains &quot;{CRAWLER_BOT}&quot;. In a WordPress security plugin, add it to the allowed bots or user agents.</p>
+          <p className="text-muted">Anyone can send this user agent, so a rule like this also lets through anything pretending to be {CRAWLER_BOT}. Keep it temporary: add it, run your check, then remove it.</p>
         </div>
       </Sheet>
       <Sheet title="How to block it" titleId="block-heading">

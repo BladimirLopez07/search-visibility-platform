@@ -3,6 +3,8 @@
 export const CRAWLER_BOT = "SVPBot";
 export const PUBLIC_SCAN_QUEUE = "public-scan";
 export const PUBLIC_SCAN_MAINTENANCE_QUEUE = "public-scan-maintenance";
+/** Turnstile `action` the scan form's widget sends; the server checks it in staging and production. */
+export const PUBLIC_SCAN_TURNSTILE_ACTION = "public-scan";
 export const PUBLIC_SCAN_PAGE_CAP = 10;
 /** Crawl time budget; keeps a public scan under ~30 s end to end. */
 export const PUBLIC_SCAN_BUDGET_MS = 25_000;
