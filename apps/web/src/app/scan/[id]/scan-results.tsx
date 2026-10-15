@@ -14,9 +14,22 @@ const SEVERITY = {
 const FAMILY = { seo: "SEO", aeo: "AEO", geo: "GEO" } as const;
 const AFFECTED_SHOWN = 5;
 
-function IssueRow({ issue, open }: { issue: Issue; open: boolean }) {
+/** Whole points: decimals read as false precision for an estimate. */
+const pointsLabel = (n: number) => (n < 0.5 ? "less than 1 point" : `up to +${Math.round(n)} ${Math.round(n) === 1 ? "point" : "points"}`);
+
+/** A page address as a short path ("/about"); the full address when it's on another host. */
+function shortUrl(url: string, origin: string): string {
+  try {
+    const u = new URL(url);
+    return u.origin === origin ? `${u.pathname}${u.search}` : url;
+  } catch {
+    return url;
+  }
+}
+
+function IssueRow({ issue, open, origin }: { issue: Issue; open: boolean; origin: string }) {
   const severity = SEVERITY[issue.severity];
-  const points = issue.blocker ? "Affects all three scores" : `${FAMILY[issue.family]} · up to +${issue.pointsToGain} points`;
+  const points = issue.blocker ? "Affects all three scores" : `${FAMILY[issue.family]} · ${pointsLabel(issue.pointsToGain)}`;
   const extraPages = issue.pageCount - Math.min(issue.pages.length, AFFECTED_SHOWN);
   return (
     <li className="border-b border-rule last:border-0">
@@ -38,11 +51,11 @@ function IssueRow({ issue, open }: { issue: Issue; open: boolean }) {
           <p className="text-sm text-muted"><span className="font-medium text-ink">Why it matters: </span>{issue.why}</p>
           <p className="text-sm"><span className="font-medium">How to fix: </span>{issue.fix}</p>
           <p className="text-xs text-muted [overflow-wrap:anywhere]"><span className="font-medium">Example: </span>{issue.example}</p>
-          {issue.pages.length > 1 && (
+          {issue.pages.length > 0 && (
             <div className="flex flex-col gap-1">
-              <p className="text-xs font-medium text-muted">Affected pages</p>
+              <p className="text-xs font-medium text-muted">{issue.pageCount === 1 ? "Affected page" : "Affected pages"}</p>
               <ul className="flex flex-col gap-0.5 text-xs text-muted">
-                {issue.pages.slice(0, AFFECTED_SHOWN).map((url) => <li key={url} className="break-all">{url}</li>)}
+                {issue.pages.slice(0, AFFECTED_SHOWN).map((url) => <li key={url} className="break-all">{shortUrl(url, origin)}</li>)}
                 {extraPages > 0 && <li>and {extraPages} more</li>}
               </ul>
             </div>
@@ -54,7 +67,8 @@ function IssueRow({ issue, open }: { issue: Issue; open: boolean }) {
 }
 
 /** Signed out: top 5 issues only; the rest never reach the browser. Signed in: every issue. */
-export function ScanResults({ scanId, host, result, signedIn }: { scanId: string; host: string; result: ScanResult; signedIn: boolean }) {
+export function ScanResults({ scanId, origin, result, signedIn }: { scanId: string; origin: string; result: ScanResult; signedIn: boolean }) {
+  const host = new URL(origin).host;
   const shown = signedIn ? result.issues : result.issues.slice(0, 5);
   const hidden = result.issues.length - shown.length;
   const openCount = signedIn ? 3 : shown.length;
@@ -71,9 +85,10 @@ export function ScanResults({ scanId, host, result, signedIn }: { scanId: string
       </PageHeader>
 
       <Sheet title="Readiness scores" titleId="scores-heading">
-        <div className="grid sm:grid-cols-3">
+        {/* Three across at every width: the scores are read together. */}
+        <div className="grid grid-cols-3">
           {([["SEO readiness", result.scores.seo], ["AEO readiness", result.scores.aeo], ["GEO readiness", result.scores.geo]] as const).map(([label, score]) => (
-            <div key={label} className="border-b border-rule py-4 first:pt-0 last:border-b-0 last:pb-0 sm:border-b-0 sm:py-0 sm:pr-6 sm:not-first:border-l sm:not-first:pl-6">
+            <div key={label} className="min-w-0 px-3 first:pl-0 last:pr-0 not-first:border-l not-first:border-rule sm:px-6">
               <ScoreBand label={label} score={score} />
             </div>
           ))}
@@ -90,7 +105,7 @@ export function ScanResults({ scanId, host, result, signedIn }: { scanId: string
           {shown.length === 0 ? (
             <p className="p-5 text-sm text-muted">No issues found on the pages we checked.</p>
           ) : (
-            <ol className="flex flex-col">{shown.map((issue, i) => <IssueRow key={issue.checkId} issue={issue} open={i < openCount} />)}</ol>
+            <ol className="flex flex-col">{shown.map((issue, i) => <IssueRow key={issue.checkId} issue={issue} open={i < openCount} origin={origin} />)}</ol>
           )}
           {hidden > 0 && (
             <div className="flex flex-col gap-3 border-t border-rule px-5 py-4 sm:flex-row sm:items-center sm:justify-between">

@@ -30,10 +30,15 @@ export default async function ScanResultPage({ params }: PageProps<"/scan/[id]">
       ) : scan.status === "failed" || !scan.result ? (
         <>
           <PageHeader title={`We couldn't scan ${host}`}>{scanErrorMessage(scan.error)}</PageHeader>
-          <Link href="/scan" className={buttonVariants({ intent: "secondary", className: "w-fit" })}>Try again</Link>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <Link href="/scan" className={buttonVariants({ intent: "secondary" })}>Try again</Link>
+            {scan.error === "blocked_by_site" && (
+              <Link href="/bot#allow" className="text-sm font-medium text-accent underline hover:text-accent-hover">How to allow our crawler</Link>
+            )}
+          </div>
         </>
       ) : (
-        <ScanResults scanId={scan.id} host={host} result={scan.result} signedIn={signedIn} />
+        <ScanResults scanId={scan.id} origin={scan.origin} result={scan.result} signedIn={signedIn} />
       )}
     </PublicShell>
   );
