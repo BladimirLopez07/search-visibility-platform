@@ -1,6 +1,6 @@
 import { AI_SEARCH_BOTS, AI_TRAINING_BOTS } from "../facts";
 import type { Check } from "../types";
-import { fail, isArticle, LONG_FORM_WORDS, na, pageCheck, partial, pass, plural, siteCheck } from "./helpers";
+import { fail, isArticle, isListing, LISTING, LONG_FORM_WORDS, na, pageCheck, partial, pass, plural, siteCheck } from "./helpers";
 
 const MIN_WORDS = 150;
 
@@ -63,6 +63,7 @@ export const GEO_CHECKS: readonly Check[] = [
     why: "Research on generative engines found that statistics and quotations make content noticeably more likely to be cited.",
     fix: "Add specific figures, results, or short quotations from named sources where they're true and relevant.",
     evaluate: ({ page }) => {
+      if (isListing(page)) return na(LISTING);
       if (page.wordCount < LONG_FORM_WORDS) return na("Short page");
       const n = page.statistics + page.quotations;
       const found = `${plural(page.statistics, "statistic")} and ${plural(page.quotations, "quotation")}`;
@@ -76,6 +77,7 @@ export const GEO_CHECKS: readonly Check[] = [
     why: "Linking to the sources behind your claims makes content more trustworthy to readers and AI systems alike.",
     fix: "Link to the studies, standards, or official pages your content relies on.",
     evaluate: ({ page }) => {
+      if (isListing(page)) return na(LISTING);
       if (page.wordCount < LONG_FORM_WORDS) return na("Short page");
       return page.outboundLinks > 0 ? pass(`${plural(page.outboundLinks, "link")} to outside sources`) : fail("No links to outside sources");
     },
@@ -87,6 +89,7 @@ export const GEO_CHECKS: readonly Check[] = [
     fix: "Show the published and last-updated dates, and include datePublished/dateModified in the page's structured data.",
     evaluate: ({ page }) => {
       if (page.isHomepage) return na("Homepage");
+      if (isListing(page)) return na(LISTING);
       const date = page.modified ?? page.published;
       return date ? pass(`Dated ${date}`) : fail("No visible or structured date");
     },

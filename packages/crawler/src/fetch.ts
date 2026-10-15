@@ -30,7 +30,8 @@ export function createFetcher(opts: FetchOptions) {
     bodyTimeout: timeoutMs,
   });
 
-  async function fetchUrl(input: string, want: "html" | "text" = "html"): Promise<FetchedResponse> {
+  /** `limits.timeoutMs` shortens the time limit for one request (e.g. sitemaps, which must not use up a crawl). */
+  async function fetchUrl(input: string, want: "html" | "text" = "html", limits: { timeoutMs?: number } = {}): Promise<FetchedResponse> {
     let current = new URL(input);
     for (let hop = 0; ; hop++) {
       try {
@@ -44,7 +45,7 @@ export function createFetcher(opts: FetchOptions) {
         res = await request(current, {
           method: "GET",
           dispatcher,
-          signal: AbortSignal.timeout(timeoutMs),
+          signal: AbortSignal.timeout(Math.min(limits.timeoutMs ?? timeoutMs, timeoutMs)),
           headers: { "user-agent": opts.userAgent, accept: want === "html" ? "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1" : "*/*" },
         });
       } catch (e) {

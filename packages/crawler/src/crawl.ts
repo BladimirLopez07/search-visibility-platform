@@ -1,4 +1,4 @@
-import { AI_SEARCH_BOTS, AI_TRAINING_BOTS, CRAWLER_BOT, sameSite, urlKey, type PageFacts, type PublicScanError, type SiteFacts } from "@svp/core";
+import { AI_SEARCH_BOTS, AI_TRAINING_BOTS, CRAWLER_BOT, isListingUrl, sameSite, urlKey, type PageFacts, type PublicScanError, type SiteFacts } from "@svp/core";
 import { emptyPage, extractPage, type ExtractedLink } from "./extract";
 import { createFetcher, FetchError, isHtml, type Fetcher, type FetchedResponse } from "./fetch";
 import type { GuardOptions } from "./guard";
@@ -28,6 +28,8 @@ export type CrawlOptions = GuardOptions & {
   concurrency?: number;
   /** Pause between batches (politeness). */
   delayMs?: number;
+  /** Time limit per sitemap file; child sitemaps are read in parallel. */
+  sitemapTimeoutMs?: number;
   onProgress?: (p: CrawlProgress) => void | Promise<void>;
 };
 export type CrawlOutput = { site: SiteFacts; pages: PageFacts[] };
@@ -49,7 +51,7 @@ export async function crawlSite(start: string, opts: CrawlOptions): Promise<Craw
     const origin = new URL(home.finalUrl).origin;
     const robots = await loadRobots(fetcher, origin);
     if (!robots.allows(home.finalUrl, CRAWLER_BOT)) throw new CrawlError("robots_disallowed");
-    const sitemap = await loadSitemap(fetcher, origin, robots);
+    const sitemap = await loadSitemap(fetcher, origin, robots, opts.sitemapTimeoutMs ?? SITEMAP_TIMEOUT_MS);
     const llmsTxt = await isTextFile(fetcher, `${origin}/llms.txt`);
 
     const homepage = extractPage(home.body!, { url: start, finalUrl: home.finalUrl, status: home.status, isHomepage: true, xRobotsTag: home.headers["x-robots-tag"] ?? null });
@@ -75,7 +77,8 @@ export async function crawlSite(start: string, opts: CrawlOptions): Promise<Craw
     const sitemapKeys = new Set(sitemap.urls.map(key));
     for (const page of pages) {
       page.googlebotAllowed = robots.allows(page.finalUrl, "Googlebot");
-      page.inSitemap = sitemap.found ? sitemapKeys.has(key(page.finalUrl)) : null;
+      // Not finding a page in a sitemap we only partly read proves nothing.
+      page.inSitemap = !sitemap.found ? null : sitemapKeys.has(key(page.finalUrl)) ? true : sitemap.complete ? false : null;
     }
 
     const allowed = <T extends string>(bots: readonly T[]) => Object.fromEntries(bots.map((b) => [b, robots.allows(home.finalUrl, b)])) as Record<T, boolean>;
@@ -139,7 +142,8 @@ function candidates(homeUrl: string, links: ExtractedLink[], sitemapUrls: string
   links.filter((l) => l.inNav).forEach((l) => add(l.url));
   links.filter((l) => !l.inNav).forEach((l) => add(l.url));
   sitemapUrls.forEach(add);
-  return out;
+  // Content pages first; archives and indexes only fill the sample when there aren't enough.
+  return [...out.filter((u) => !isListingUrl(u)), ...out.filter((u) => isListingUrl(u))];
 }
 
 async function loadRobots(fetcher: Fetcher, origin: string): Promise<Robots> {
@@ -153,22 +157,26 @@ async function loadRobots(fetcher: Fetcher, origin: string): Promise<Robots> {
   }
 }
 
-async function loadSitemap(fetcher: Fetcher, origin: string, robots: Robots): Promise<{ found: boolean; urls: string[] }> {
+const SITEMAP_TIMEOUT_MS = 5_000;
+const SITEMAP_CHILDREN = 3;
+const SITEMAP_URLS = 5_000;
+
+/** `complete` is false when some of the sitemap wasn't read (too many, too slow, or too large child sitemaps). */
+async function loadSitemap(fetcher: Fetcher, origin: string, robots: Robots, timeoutMs: number): Promise<{ found: boolean; complete: boolean; urls: string[] }> {
   const first = robots.sitemaps.find((u) => sameSite(u, origin)) ?? `${origin}/sitemap.xml`;
-  const xml = await readText(fetcher, first);
-  if (!xml) return { found: false, urls: [] };
+  const xml = await readText(fetcher, first, timeoutMs);
+  if (!xml) return { found: false, complete: true, urls: [] };
   const parsed = parseSitemap(xml);
-  const urls = [...parsed.urls];
-  for (const child of parsed.sitemaps.filter((u) => sameSite(u, origin)).slice(0, 2)) {
-    const childXml = await readText(fetcher, child);
-    if (childXml) urls.push(...parseSitemap(childXml).urls);
-  }
-  return { found: parsed.urls.length > 0 || parsed.sitemaps.length > 0, urls: urls.slice(0, 5_000) };
+  const children = parsed.sitemaps.filter((u) => sameSite(u, origin));
+  const read = await Promise.all(children.slice(0, SITEMAP_CHILDREN).map((child) => readText(fetcher, child, timeoutMs)));
+  const urls = [...parsed.urls, ...read.flatMap((childXml) => (childXml ? parseSitemap(childXml).urls : []))];
+  const complete = children.length <= SITEMAP_CHILDREN && read.every(Boolean) && urls.length <= SITEMAP_URLS;
+  return { found: parsed.urls.length > 0 || parsed.sitemaps.length > 0, complete, urls: urls.slice(0, SITEMAP_URLS) };
 }
 
-async function readText(fetcher: Fetcher, url: string): Promise<string | null> {
+async function readText(fetcher: Fetcher, url: string, timeoutMs?: number): Promise<string | null> {
   try {
-    const res = await fetcher.fetch(url, "text");
+    const res = await fetcher.fetch(url, "text", { timeoutMs });
     return res.status === 200 ? res.body : null;
   } catch {
     return null;

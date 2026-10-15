@@ -1,4 +1,5 @@
 import { isOrganizationType, type PageFacts } from "../facts";
+import { isListingUrl } from "../urls";
 import type { Outcome, PageCheck, SiteCheck } from "../types";
 
 export const pass = (finding: string): Outcome => ({ value: 1, finding });
@@ -27,3 +28,8 @@ const MEANINGFUL_TYPES = [
   "ContactPage", "CollectionPage", "ItemPage", "Event", "Recipe", "Course", "SoftwareApplication", "Person",
 ];
 export const isMeaningfulType = (t: string) => MEANINGFUL_TYPES.includes(t) || isOrganizationType(t);
+
+/** Pages that list other pages (archives, blog indexes): content-depth checks don't apply to them. */
+export const isListing = (p: PageFacts) =>
+  !isArticle(p) && (isListingUrl(p.finalUrl) || p.jsonLd.types.some((t) => t === "CollectionPage" || t === "SearchResultsPage"));
+export const LISTING = "Lists other pages";

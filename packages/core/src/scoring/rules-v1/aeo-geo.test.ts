@@ -98,3 +98,20 @@ describe("short pages", () => {
     }
   });
 });
+
+describe("listing pages", () => {
+  // Calibration 2026-10-14: category archives on wpbeginner.com were marked down for having no sources, facts, or dates.
+  const listing = { isHomepage: false, url: "https://example.com/category/news/", finalUrl: "https://example.com/category/news/" } as const;
+  const collection = { isHomepage: false, url: "https://example.com/resources", finalUrl: "https://example.com/resources", jsonLd: { types: ["CollectionPage"], parseErrors: 0, organization: null } };
+  const depthChecks = ["aeo.question_headings", "aeo.answer_first", "aeo.structured_lists", "aeo.faq_markup", "geo.citable_facts", "geo.outbound_citations", "geo.freshness"];
+  it("skip content-depth checks", () => {
+    for (const id of depthChecks) {
+      const bare = { questionHeadings: [], answerParagraphWords: [], listsAndTables: 0, statistics: 0, quotations: 0, outboundLinks: 0, modified: null, published: null };
+      expect(evalPage(id, { ...bare, ...listing }).value, `${id} by URL`).toBeNull();
+      expect(evalPage(id, { ...bare, ...collection }).value, `${id} by CollectionPage`).toBeNull();
+    }
+  });
+  it("still check that the page has text", () => {
+    expect(evalPage("aeo.content_in_html", { ...listing, wordCount: 40 }).value).toBeLessThan(1);
+  });
+});

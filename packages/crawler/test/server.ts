@@ -7,6 +7,7 @@ type Handler = Route | ((req: IncomingMessage, res: ServerResponse) => void);
 
 /** A tiny HTTP server on 127.0.0.1 for crawler tests. */
 export async function startServer(routes: Record<string, Handler>) {
+  let rewrite = (body: string) => body;
   const server = createServer((req, res) => {
     const handler = routes[req.url ?? "/"];
     if (!handler) {
@@ -17,7 +18,7 @@ export async function startServer(routes: Record<string, Handler>) {
     if (typeof handler === "function") return handler(req, res);
     const send = () => {
       res.writeHead(handler.status ?? 200, { "content-type": "text/html; charset=utf-8", ...handler.headers });
-      res.end(handler.body ?? "");
+      res.end(rewrite(handler.body ?? ""));
     };
     if (handler.delayMs) setTimeout(send, handler.delayMs);
     else send();
@@ -27,6 +28,10 @@ export async function startServer(routes: Record<string, Handler>) {
   return {
     port,
     origin: `http://localhost:${port}`,
+    /** Transform every route body before sending (e.g. to insert the origin). */
+    rewrite: (fn: (body: string) => string) => {
+      rewrite = fn;
+    },
     close: () =>
       new Promise<void>((resolve) => {
         server.closeAllConnections();

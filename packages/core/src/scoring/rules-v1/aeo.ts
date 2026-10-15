@@ -1,5 +1,5 @@
 import type { Check } from "../types";
-import { fail, isMeaningfulType, LONG_FORM_WORDS, na, pageCheck, partial, pass, plural, quote } from "./helpers";
+import { fail, isListing, isMeaningfulType, LISTING, LONG_FORM_WORDS, na, pageCheck, partial, pass, plural, quote } from "./helpers";
 
 const MIN_WORDS = 150;
 const ANSWER_MAX_WORDS = 60;
@@ -21,6 +21,7 @@ export const AEO_CHECKS: readonly Check[] = [
     why: "Headings phrased as the questions people ask make it easy for answer engines to match and quote a section.",
     fix: "Turn key section headings into questions your customers ask (\"How much does X cost?\").",
     evaluate: ({ page }) => {
+      if (isListing(page)) return na(LISTING);
       if (page.wordCount < LONG_FORM_WORDS) return na("Short page");
       return page.questionHeadings.length > 0
         ? pass(`${plural(page.questionHeadings.length, "question heading")}, e.g. ${quote(page.questionHeadings[0]!, 60)}`)
@@ -33,6 +34,7 @@ export const AEO_CHECKS: readonly Check[] = [
     why: "Answer engines favor a short, direct answer right after the heading; most AI citations come from the top of a page.",
     fix: "Open the page and each question section with a 1–2 sentence answer (under 60 words), then the detail.",
     evaluate: ({ page }) => {
+      if (isListing(page)) return na(LISTING);
       const hasH1 = page.headings.some((h) => h.level === 1);
       if (!hasH1 && page.questionHeadings.length === 0) return na("No H1 or question headings");
       if (page.answerParagraphWords.length === 0) return fail("No paragraph follows the H1 or question headings");
@@ -46,6 +48,7 @@ export const AEO_CHECKS: readonly Check[] = [
     why: "Steps, options, and comparisons in lists or tables are easy for engines to lift into answers.",
     fix: "Present steps, features, or comparisons as a list or table.",
     evaluate: ({ page }) => {
+      if (isListing(page)) return na(LISTING);
       if (page.wordCount < LONG_FORM_WORDS) return na("Short page");
       return page.listsAndTables > 0 ? pass(`${plural(page.listsAndTables, "list or table", "lists or tables")}`) : fail("No lists or tables");
     },
@@ -67,6 +70,7 @@ export const AEO_CHECKS: readonly Check[] = [
     why: "Emerging: FAQPage markup may help engines pair questions with answers. Google no longer shows FAQ rich results, so this is weighted lightly.",
     fix: "If the page is a real FAQ, add FAQPage JSON-LD that matches the visible questions and answers.",
     evaluate: ({ page }) => {
+      if (isListing(page)) return na(LISTING);
       if (page.questionHeadings.length === 0) return na("No question headings");
       return page.jsonLd.types.includes("FAQPage") ? pass("FAQPage markup present") : fail("Question headings without FAQPage markup");
     },

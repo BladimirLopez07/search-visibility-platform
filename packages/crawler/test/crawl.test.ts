@@ -47,6 +47,52 @@ describe("crawlSite() on the fixture site", () => {
   });
 });
 
+describe("crawlSite() with a slow sitemap", () => {
+  // Calibration 2026-10-14: wpbeginner.com's 5 MB child sitemaps used up the whole crawl budget.
+  it("doesn't let child sitemaps use up the crawl, and treats an unread sitemap as unknown", async () => {
+    const xml = { "content-type": "application/xml" };
+    const server = await startServer({
+      "/": { body: '<title>Home</title><a href="/a">A</a><a href="/b">B</a>' },
+      "/a": { body: "<title>A</title>" },
+      "/b": { body: "<title>B</title>" },
+      "/sitemap.xml": {
+        headers: xml,
+        body: '<sitemapindex><sitemap><loc>__ORIGIN__/fast.xml</loc></sitemap><sitemap><loc>__ORIGIN__/slow.xml</loc></sitemap></sitemapindex>',
+      },
+      "/fast.xml": { headers: xml, body: "<urlset><url><loc>__ORIGIN__/a</loc></url></urlset>" },
+      "/slow.xml": { headers: xml, body: "<urlset><url><loc>__ORIGIN__/b</loc></url></urlset>", delayMs: 3_000 },
+    });
+    const origin = server.origin;
+    // Routes can't know the port up front, so rewrite the placeholder on the fly.
+    server.rewrite((body) => body.replaceAll("__ORIGIN__", origin));
+    const started = Date.now();
+    const { site: facts, pages } = await crawlSite(`${origin}/`, options(server.port, { budgetMs: 2_500, sitemapTimeoutMs: 300 }));
+    expect(Date.now() - started).toBeLessThan(2_500);
+    expect(pages.map((p) => path(p.finalUrl))).toEqual(["/", "/a", "/b"]);
+    expect(facts.partial).toBe(false);
+    const inSitemap = Object.fromEntries(pages.map((p) => [path(p.finalUrl), p.inSitemap]));
+    expect(inSitemap).toEqual({ "/": null, "/a": true, "/b": null });
+    await server.close();
+  });
+});
+
+describe("crawlSite() page choice", () => {
+  // Calibration 2026-10-14: blog navigation is mostly category links, so the sample was mostly archive pages.
+  it("samples content pages before listing pages", async () => {
+    const server = await startServer({
+      "/": { body: '<title>Home</title><nav><a href="/category/news/">News</a><a href="/blog/">Blog</a></nav><a href="/how-to-scan">How to scan</a>' },
+      "/category/news/": { body: "<title>News</title>" },
+      "/blog/": { body: "<title>Blog</title>" },
+      "/how-to-scan": { body: "<title>How to scan</title>" },
+    });
+    const { pages } = await crawlSite(`${server.origin}/`, options(server.port, { pageCap: 2 }));
+    expect(pages.map((p) => path(p.finalUrl))).toEqual(["/", "/how-to-scan"]);
+    const all = await crawlSite(`${server.origin}/`, options(server.port));
+    expect(all.pages.map((p) => path(p.finalUrl))).toEqual(["/", "/how-to-scan", "/category/news/", "/blog/"]);
+    await server.close();
+  });
+});
+
 describe("crawlSite() failures", () => {
   it("reports robots_disallowed, not_html, unreachable, and blocked_address", async () => {
     const server = await startServer({
