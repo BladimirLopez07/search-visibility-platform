@@ -215,6 +215,15 @@ A label (13px medium muted), the score (24px, 30px from sm, semibold, tabular), 
 ### Example Report
 Sample content before real data exists. A sheet with a dashed strong-hairline border (the dashed border signals sample/example content), a header with a neutral "Example" tag and the sample domain, a three-up row of Score Bands, then findings rows: status tag + area (12px medium muted) on the left, title (14px medium) and a "Fix:" line (muted) on the right, separated by hairlines.
 
+### Score Row
+In the public scan report, three Score Bands sit in one sheet in a grid of three at every width, including phones, because the scores are read together (the Score Band itself stacks number and band word below sm). Columns are separated by 1px rules, with horizontal padding between them but none on the outer ends (first column no left padding, last no right). A ruled caption (1px top rule, 12px muted) closes the sheet: "Readiness measures what this site controls. It isn't a ranking or a prediction of AI citations."
+
+### Issue Row
+The findings list in the scan report: native `<details>`/`<summary>` rows in an ordered list, running edge to edge inside a sheet and separated by hairlines. The summary holds a severity Status Tag (Critical = fail, Warning = warn, Notice = neutral, plus a neutral clock "Emerging" tag for emerging checks), the title (14px medium), and a 12px muted tabular meta line: area, points, then page count or "Whole site". Points are whole numbers ("up to +N points", "less than 1 point" under 0.5); blocker issues read "Affects all three scores" instead. A chevron on the right rotates 90 degrees when open (150ms, no transition under reduced motion). Hover fills sunken at 60%; focus is a cobalt outline drawn inset. The open body has "Why it matters:" (muted), "How to fix:" (ink), "Example:" (12px muted), and an "Affected page(s)" list of short paths (pathname only when on the scanned origin), up to 5 then "and N more". A sign-in teaser may be the last ruled section of the same sheet, never a separate card.
+
+### Failure State
+A failed scan page is a PageHeader with the plain-language reason and a secondary "Try again" button; no red banner. When a firewall blocked the crawler, it adds an underlined cobalt link, "How to allow our crawler", to `/bot#allow`.
+
 ### Filter Tabs
 Links in a ruled row, not buttons: `aria-current="page"` on the active one, 2px ink underline on active (medium ink), inactive muted with ink on hover, 36px tall, with a muted tabular count after each label. Underline is ink, never cobalt.
 
